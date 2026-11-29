@@ -458,8 +458,13 @@ try {
         $pdo->beginTransaction();
 
         $stmt = $pdo->prepare("
-            SELECT borrower_id, borrower_code, firstname, middlename, lastname
-            FROM fn_delete_borrower(:borrower_id)
+            SELECT
+                out_borrower_id AS borrower_id,
+                out_borrower_code AS borrower_code,
+                out_firstname AS firstname,
+                out_middlename AS middlename,
+                out_lastname AS lastname
+            FROM public.fn_delete_borrower(:borrower_id)
         ");
         $stmt->execute([':borrower_id' => $borrowerId]);
         $deleted = $stmt->fetch(PDO::FETCH_ASSOC);
