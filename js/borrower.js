@@ -505,7 +505,7 @@ if (regForm) {
 
     if (submitBtn) submitBtn.disabled = true;
 
-    fetch('php/add_borrower.php', {
+    fetch('php/borrowers.php?action=add', {
       method: 'POST',
       credentials: 'same-origin',
       headers: {
@@ -615,7 +615,7 @@ if (editForm) {
     }
 
     try {
-      var response = await fetch('php/update_borrower.php', {
+      var response = await fetch('php/borrowers.php?action=update', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -763,7 +763,7 @@ if (editForm) {
  Load Borrowers from PostgreSQL through PHP
  ------------------------------------------------------------------ */
   function loadBorrowers() {
-    fetch('php/get_borrowers.php', {
+    fetch('php/borrowers.php?action=get', {
       method: 'GET',
       credentials: 'same-origin'
     })
