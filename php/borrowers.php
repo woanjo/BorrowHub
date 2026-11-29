@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -408,6 +407,91 @@ try {
     }
 
     // ==========================================
+    // DELETE BORROWER (ADMIN ONLY)
+    // ==========================================
+    elseif ($action === 'delete') {
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Invalid request method.'
+            ]);
+            exit;
+        }
+
+        $role = strtolower(trim((string) (
+            $_SESSION['staff']['role']
+            ?? $_SESSION['role']
+            ?? ''
+        )));
+
+        if ($role !== 'admin') {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Access restricted. Only an admin can delete a borrower.'
+            ]);
+            exit;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+
+        if (!is_array($data)) {
+            throw new Exception('Invalid request data.');
+        }
+
+        $borrowerId = filter_var(
+            $data['borrower_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$borrowerId || $borrowerId <= 0) {
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Invalid borrower ID.'
+            ]);
+            exit;
+        }
+
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare("
+            SELECT borrower_id, borrower_code, firstname, middlename, lastname
+            FROM fn_delete_borrower(:borrower_id)
+        ");
+        $stmt->execute([':borrower_id' => $borrowerId]);
+        $deleted = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$deleted) {
+            $pdo->rollBack();
+            http_response_code(404);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Borrower record not found.'
+            ]);
+            exit;
+        }
+
+        $pdo->commit();
+
+        $deletedName = trim(
+            ($deleted['firstname'] ?? '') . ' ' .
+            ($deleted['middlename'] ?? '') . ' ' .
+            ($deleted['lastname'] ?? '')
+        );
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Deleted borrower ' . ($deletedName !== '' ? $deletedName : $deleted['borrower_code']) . '.',
+            'borrower_id' => (int) $deleted['borrower_id']
+        ]);
+
+        exit;
+    }
+
+    // ==========================================
     // INVALID ACTION
     // ==========================================
     else {
@@ -435,6 +519,13 @@ try {
         echo json_encode([
             'success' => false,
             'message' => 'This Voters ID is already registered.'
+        ]);
+    } elseif ($e->getCode() === '23503') {
+        http_response_code(409);
+
+        echo json_encode([
+            'success' => false,
+            'message' => 'Cannot delete borrower because related borrowing records exist.'
         ]);
     } else {
         http_response_code(500);

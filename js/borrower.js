@@ -78,6 +78,7 @@
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
     pencilSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;min-width:16px;max-width:16px;flex-shrink:0;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
+    trashSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;min-width:16px;max-width:16px;flex-shrink:0;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
     idcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M13 10h5"/><path d="M13 14h5"/></svg>',
     chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 17v-5"/><path d="M12 17V8"/><path d="M16 17v-3"/></svg>',
@@ -95,7 +96,8 @@
      ------------------------------------------------------------------ */
   var borrowers = [];
   var nextSeq = 1;
-  var keyCounter = 0;
+  var currentUserRole = '';
+  var pendingDeleteBorrower = null;
   var state = { page: 1, search: '', purok: 'All', status: 'All', selected: null };
 
   /* ------------------------------------------------------------------
@@ -195,37 +197,38 @@
   }
 
   // LOAD CURRENTLY LOGGED-IN STAFF PROFILE
- async function loadLoggedInStaff() {
-  const nameElement = document.getElementById("loggedInName");
-  const roleElement = document.getElementById("loggedInRole");
+  async function loadLoggedInStaff() {
+    const nameElement = document.getElementById("loggedInName");
+    const roleElement = document.getElementById("loggedInRole");
 
-  try {
-    const response = await fetch("php/current_user.php", {
+    try {
+      const response = await fetch("php/current_user.php", {
         method: "GET",
         credentials: "same-origin",
         headers: {
-            "Accept": "application/json"
+          "Accept": "application/json"
         }
-    });
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (!response.ok || !result.success) {
+      if (!response.ok || !result.success) {
         throw new Error(result.message || "Unable to load staff profile.");
+      }
+
+      const user = result.user;
+      currentUserRole = (user.role || '').trim().toLowerCase();
+
+      nameElement.textContent = user.name || "Unknown Staff";
+      roleElement.textContent = user.role || "Staff";
+    } catch (error) {
+      console.error("Profile loading error:", error);
+      currentUserRole = '';
+
+      nameElement.textContent = "Not logged in";
+      roleElement.textContent = "Guest";
     }
-
-    const user = result.user;
-
-    nameElement.textContent = user.name || "Unknown Staff";
-    roleElement.textContent = user.role || "Staff";
-
-  } catch (error) {
-    console.error("Profile loading error:", error);
-
-    nameElement.textContent = "Not logged in";
-    roleElement.textContent = "Guest";
   }
-}
 
   /* ------------------------------------------------------------------
      Rendering KPIs, Table, Pagination & Detail Panel
@@ -416,12 +419,180 @@
       itemsHtml +
       '<div class="dp-section-head"><span>RECENT BORROWING HISTORY</span><span class="aside muted">' + b.completed + ' Total</span></div>' +
       '<div class="history-box">' + historyHtml + '</div>' +
-      '<button type="button" class="btn-edit-borrower" id="panelEditBtn">' + ICON.pencilSm + '<span>Edit Borrower</span></button>';
+      '<button type="button" class="btn-edit-borrower" id="panelDeleteBtn">' + ICON.trashSm + '<span>Delete Borrower</span></button>';
 
-    var editBtn = $('#panelEditBtn');
-    if (editBtn) {
-      editBtn.addEventListener('click', function () { openEdit(b); });
+    var deleteBtn = $('#panelDeleteBtn');
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', function () { confirmDeleteBorrower(b); });
     }
+  }
+
+  function openDeleteRestrictedModal(b) {
+    var modalId = 'deleteRestrictedModalBackdrop';
+    var backdrop = $('#' + modalId);
+
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = modalId;
+      backdrop.className = 'modal-backdrop';
+      backdrop.innerHTML =
+        '<div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="restrictedModalTitle" style="max-width:440px;">' +
+          '<div class="modal-header">' +
+            '<div class="modal-header-left">' +
+              '<div class="modal-icon-badge" style="background:#fee2e2;color:#c23028;">' + ICON.shield + '</div>' +
+              '<div>' +
+                '<div class="modal-title" id="restrictedModalTitle">Access Restricted</div>' +
+                '<div class="page-subtitle">Admin permission required</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="modal-close-btn" id="closeDeleteRestrictedBtn" aria-label="Close">&times;</button>' +
+          '</div>' +
+          '<div class="modal-body">' +
+            '<p id="restrictedModalMessage" style="margin:0;color:#3a4740;line-height:1.55;"></p>' +
+          '</div>' +
+          '<div class="modal-footer">' +
+            '<button type="button" class="btn-modal-submit" id="ackDeleteRestrictedBtn">Understood</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(backdrop);
+
+      backdrop.addEventListener('mousedown', function (e) {
+        if (e.target === backdrop) closeModal(modalId);
+      });
+      $('#closeDeleteRestrictedBtn', backdrop).addEventListener('click', function () {
+        closeModal(modalId);
+      });
+      $('#ackDeleteRestrictedBtn', backdrop).addEventListener('click', function () {
+        closeModal(modalId);
+      });
+    }
+
+    var targetName = b && b.name ? ' for <strong>' + esc(b.name) + '</strong>' : '';
+    var msgEl = $('#restrictedModalMessage', backdrop);
+    if (msgEl) {
+      msgEl.innerHTML =
+        'Your current role (<strong>Staff</strong>) does not have permission to delete borrower records' +
+        targetName +
+        '. Please contact an <strong>Admin</strong> to perform this action.';
+    }
+
+    openModal(modalId);
+  }
+
+  function executeBorrowerDelete(b) {
+    if (!b) return;
+
+    var confirmBtn = $('#confirmDeleteBorrowerBtn');
+    var cancelBtn = $('#cancelDeleteBorrowerBtn');
+    if (confirmBtn) confirmBtn.disabled = true;
+    if (cancelBtn) cancelBtn.disabled = true;
+
+    fetch('php/borrowers.php?action=delete', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        borrower_id: b.key
+      })
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Unable to delete borrower.');
+          }
+          return data;
+        });
+      })
+      .then(function (data) {
+        closeModal('deleteConfirmModalBackdrop');
+        pendingDeleteBorrower = null;
+        if (state.selected === b.key) {
+          state.selected = null;
+        }
+        toast(data.message || 'Borrower deleted.');
+        loadBorrowers();
+      })
+      .catch(function (error) {
+        console.error('Delete borrower error:', error);
+        toast(error.message || 'Unable to delete borrower.', 'error');
+      })
+      .finally(function () {
+        if (confirmBtn) confirmBtn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
+      });
+  }
+
+  function openDeleteConfirmModal(b) {
+    var modalId = 'deleteConfirmModalBackdrop';
+    var backdrop = $('#' + modalId);
+    pendingDeleteBorrower = b;
+
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = modalId;
+      backdrop.className = 'modal-backdrop';
+      backdrop.innerHTML =
+        '<div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle" style="max-width:440px;">' +
+          '<div class="modal-header">' +
+            '<div class="modal-header-left">' +
+              '<div class="modal-icon-badge" style="background:#fee2e2;color:#c23028;">' + ICON.trashSm + '</div>' +
+              '<div>' +
+                '<div class="modal-title" id="deleteConfirmTitle">Delete Borrower</div>' +
+                '<div class="page-subtitle">This action cannot be undone</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="modal-close-btn" id="closeDeleteConfirmBtn" aria-label="Close">&times;</button>' +
+          '</div>' +
+          '<div class="modal-body">' +
+            '<p id="deleteConfirmMessage" style="margin:0;color:#3a4740;line-height:1.55;"></p>' +
+          '</div>' +
+          '<div class="modal-footer">' +
+            '<button type="button" class="btn-modal-cancel" id="cancelDeleteBorrowerBtn">Cancel</button>' +
+            '<button type="button" class="btn-modal-submit" id="confirmDeleteBorrowerBtn" style="background:#c23028;box-shadow:0 1px 3px rgba(194,48,40,0.28);">Delete Borrower</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(backdrop);
+
+      backdrop.addEventListener('mousedown', function (e) {
+        if (e.target === backdrop) {
+          pendingDeleteBorrower = null;
+          closeModal(modalId);
+        }
+      });
+      $('#closeDeleteConfirmBtn', backdrop).addEventListener('click', function () {
+        pendingDeleteBorrower = null;
+        closeModal(modalId);
+      });
+      $('#cancelDeleteBorrowerBtn', backdrop).addEventListener('click', function () {
+        pendingDeleteBorrower = null;
+        closeModal(modalId);
+      });
+      $('#confirmDeleteBorrowerBtn', backdrop).addEventListener('click', function () {
+        executeBorrowerDelete(pendingDeleteBorrower);
+      });
+    }
+
+    var msgEl = $('#deleteConfirmMessage', backdrop);
+    if (msgEl) {
+      msgEl.innerHTML =
+        'Are you sure you want to delete <strong>' + esc(b.name) + '</strong> (' + esc(b.id) + ')? ' +
+        'This will permanently remove this borrower record.';
+    }
+
+    openModal(modalId);
+  }
+
+  function confirmDeleteBorrower(b) {
+    if (!b) return;
+
+    if (currentUserRole !== 'admin') {
+      openDeleteRestrictedModal(b);
+      return;
+    }
+
+    openDeleteConfirmModal(b);
   }
 
   /* ------------------------------------------------------------------
@@ -450,7 +621,10 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') $$('.modal-backdrop.open').forEach(function (m) { closeModal(m.id); });
+    if (e.key === 'Escape') {
+      pendingDeleteBorrower = null;
+      $$('.modal-backdrop.open').forEach(function (m) { closeModal(m.id); });
+    }
   });
 
   var PHONE_RE = /^09\d{2}-?\d{3}-?\d{4}$/;
@@ -478,86 +652,84 @@
     });
   }
 
+  var regForm = $('#registerForm');
 
-var regForm = $('#registerForm');
+  if (regForm) {
+    regForm.addEventListener('submit', function (e) {
+      e.preventDefault();
 
-if (regForm) {
-  regForm.addEventListener('submit', function (e) {
-    e.preventDefault();
+      var votersId = ($('#regVotersId') && $('#regVotersId').value || '').trim();
+      var firstName = ($('#regFirstName') && $('#regFirstName').value || '').trim();
+      var middleName = ($('#regMiddleName') && $('#regMiddleName').value || '').trim();
+      var lastName = ($('#regLastName') && $('#regLastName').value || '').trim();
+      var contactVal = ($('#regContact') && $('#regContact').value || '').trim();
+      var emailVal = ($('#regEmail') && $('#regEmail').value || '').trim();
+      var streetVal = ($('#regStreet') && $('#regStreet').value || '').trim();
+      var purokVal = parseInt(($('#regPurok') && $('#regPurok').value) || '2', 10);
 
-    var votersId = ($('#regVotersId') && $('#regVotersId').value || '').trim();
-    var firstName = ($('#regFirstName') && $('#regFirstName').value || '').trim();
-    var middleName = ($('#regMiddleName') && $('#regMiddleName').value || '').trim();
-    var lastName = ($('#regLastName') && $('#regLastName').value || '').trim();
-    var contactVal = ($('#regContact') && $('#regContact').value || '').trim();
-    var emailVal = ($('#regEmail') && $('#regEmail').value || '').trim();
-    var streetVal = ($('#regStreet') && $('#regStreet').value || '').trim();
-    var purokVal = parseInt(($('#regPurok') && $('#regPurok').value) || '2', 10);
+      if (!/^\d+$/.test(votersId) || !firstName || !lastName ||
+          !PHONE_RE.test(contactVal) || !streetVal ||
+          purokVal < 1 || purokVal > 5) {
+        toast('Please complete the required fields with valid information.', 'error');
+        return;
+      }
 
-    if (!/^\d+$/.test(votersId) || !firstName || !lastName ||
-        !PHONE_RE.test(contactVal) || !streetVal ||
-        purokVal < 1 || purokVal > 5) {
-      toast('Please complete the required fields with valid information.', 'error');
-      return;
-    }
+      var submitBtn = regForm.querySelector('button[type="submit"]');
 
-    var submitBtn = regForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
 
-    if (submitBtn) submitBtn.disabled = true;
-
-    fetch('php/borrowers.php?action=add', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        voters_id: votersId,
-        firstname: firstName,
-        middlename: middleName,
-        lastname: lastName,
-        contactnumber: normalizePhone(contactVal),
-        email: emailVal,
-        purok: purokVal,
-        street_address: streetVal
+      fetch('php/borrowers.php?action=add', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          voters_id: votersId,
+          firstname: firstName,
+          middlename: middleName,
+          lastname: lastName,
+          contactnumber: normalizePhone(contactVal),
+          email: emailVal,
+          purok: purokVal,
+          street_address: streetVal
+        })
       })
-    })
-      .then(function (response) {
-        return response.json().then(function (data) {
-          if (!response.ok || !data.success) {
-            throw new Error(data.message || 'Unable to register borrower.');
+        .then(function (response) {
+          return response.json().then(function (data) {
+            if (!response.ok || !data.success) {
+              throw new Error(data.message || 'Unable to register borrower.');
+            }
+            return data;
+          });
+        })
+        .then(function (data) {
+          regForm.reset();
+
+          state.search = '';
+          state.purok = 'All';
+          state.status = 'All';
+          state.page = 1;
+
+          if ($('#searchInput')) {
+            $('#searchInput').value = '';
           }
-          return data;
+
+          closeModal('registerModalBackdrop');
+
+          toast(data.message || 'Borrower registered successfully.');
+
+          loadBorrowers();
+        })
+        .catch(function (error) {
+          console.error('Borrower registration error:', error);
+          toast(error.message || 'Unable to register borrower.', 'error');
+        })
+        .finally(function () {
+          if (submitBtn) submitBtn.disabled = false;
         });
-      })
-      .then(function (data) {
-        regForm.reset();
-
-        state.search = '';
-        state.purok = 'All';
-        state.status = 'All';
-        state.page = 1;
-
-        if ($('#searchInput')) {
-          $('#searchInput').value = '';
-        }
-
-        closeModal('registerModalBackdrop');
-
-        toast(data.message || 'Borrower registered successfully.');
-
-        loadBorrowers();
-      })
-      .catch(function (error) {
-        console.error('Borrower registration error:', error);
-        toast(error.message || 'Unable to register borrower.', 'error');
-      })
-      .finally(function () {
-        if (submitBtn) submitBtn.disabled = false;
-      });
-  });
-}
-
+    });
+  }
 
   function openEdit(b) {
     if ($('#editBorrowerKey')) $('#editBorrowerKey').value = b.key;
@@ -587,181 +759,176 @@ if (regForm) {
     openModal('editModalBackdrop');
   }
 
+  var editForm = $('#editForm');
 
-var editForm = $('#editForm');
+  if (editForm) {
+    editForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
 
-if (editForm) {
-  editForm.addEventListener('submit', async function (e) {
-    e.preventDefault();
+      var key = $('#editBorrowerKey')
+        ? $('#editBorrowerKey').value
+        : '';
 
-    var key = $('#editBorrowerKey')
-      ? $('#editBorrowerKey').value
-      : '';
+      var b = findByKey(key);
+      if (!b) return;
 
-    var b = findByKey(key);
-    if (!b) return;
+      var nameVal = ($('#editName')?.value || '').trim();
+      var contactVal = ($('#editContact')?.value || '').trim();
+      var purokVal = parseInt(
+        ($('#editPurok')?.value || String(b.purok)),
+        10
+      );
 
-    var nameVal = ($('#editName')?.value || '').trim();
-    var contactVal = ($('#editContact')?.value || '').trim();
-    var purokVal = parseInt(
-      ($('#editPurok')?.value || String(b.purok)),
-      10
-    );
+      if (!nameVal || !PHONE_RE.test(contactVal)) {
+        toast('Please enter a valid name and contact number.', 'error');
+        return;
+      }
 
+      try {
+        var response = await fetch('php/borrowers.php?action=update', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            borrower_id: key,
+            name: nameVal,
+            contactnumber: normalizePhone(contactVal),
+            purok: purokVal
+          })
+        });
 
-    if (!nameVal || !PHONE_RE.test(contactVal)) {
-      toast('Please enter a valid name and contact number.', 'error');
+        var result = await response.json();
+
+        if (!response.ok || !result.success) {
+          toast(result.message || 'Unable to update borrower.', 'error');
+          return;
+        }
+
+        await loadBorrowers();
+
+        closeModal('editModalBackdrop');
+
+        toast('Updated record for ' + nameVal);
+      } catch (error) {
+        console.error('Update borrower error:', error);
+        toast('Unable to connect to the server.', 'error');
+      }
+    });
+  }
+
+  function openDetails(b) {
+    var bodyEl = $('#detailsBody');
+
+    if (!bodyEl) {
+      openEdit(b);
       return;
     }
 
-    try {
-      var response = await fetch('php/borrowers.php?action=update', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          borrower_id: key,
-          name: nameVal,
-          contactnumber: normalizePhone(contactVal),
-          purok: purokVal
-        })
-      });
+    var units = totalUnits(b);
+    var overdueCount = b.items.filter(function (it) {
+      return it.dueInDays < 0;
+    }).length;
 
-      var result = await response.json();
+    var minDue = b.items.length
+      ? Math.min.apply(null, b.items.map(function (it) {
+          return it.dueInDays;
+        }))
+      : null;
 
-      if (!response.ok || !result.success) {
-        toast(result.message || 'Unable to update borrower.', 'error');
-        return;
-      }
+    var sCls = statusClass(b.status);
 
-      await loadBorrowers();
-
-      closeModal('editModalBackdrop');
-
-      toast('Updated record for ' + nameVal);
-
-    } catch (error) {
-      console.error('Update borrower error:', error);
-      toast('Unable to connect to the server.', 'error');
-    }
-  });
-}
-
-
-  function openDetails(b) {
-      var bodyEl = $('#detailsBody');
-
-      if (!bodyEl) {
-        openEdit(b);
-        return;
-      }
-
-      var units = totalUnits(b);
-      var overdueCount = b.items.filter(function (it) {
-        return it.dueInDays < 0;
-      }).length;
-
-      var minDue = b.items.length
-        ? Math.min.apply(null, b.items.map(function (it) {
-            return it.dueInDays;
-          }))
-        : null;
-
-      var sCls = statusClass(b.status);
-
-      if ($('#detHeaderId')) {
-        $('#detHeaderId').textContent = b.id;
-      }
-
-      if ($('#detVerifiedChip')) {
-        $('#detVerifiedChip').innerHTML =
-          ICON.check + ' Verified Resident &bull; ' + esc(b.status);
-      }
-
-      var standingText = b.status === 'Good Standing'
-        ? 'Good Standing (Eligible to Borrow)'
-        : b.status === 'Overdue'
-          ? 'Overdue (Previous Late Returns)'
-          : b.status === 'Restricted'
-            ? 'Restricted (Not Eligible)'
-            : 'Suspended (Pending Review)';
-
-      var outstandingSub = minDue === null
-        ? 'No pending returns'
-        : (minDue < 0
-            ? dueText(minDue)
-            : 'Due ' + fmtShort(addDays(minDue)));
-
-      var history = Array.isArray(b.history) ? b.history : [];
-
-      var historyHtml = history.length
-        ? history.map(function (item) {
-            return '<tr>' +
-              '<td>' + esc(item.borrowingId) + '</td>' +
-              '<td>' + esc(item.equipmentNames || 'No equipment recorded') + '</td>' +
-              '<td>' + esc(item.borrowDate || '—') + '</td>' +
-              '<td>' + esc(item.dueDate || '—') + '</td>' +
-              '<td>' + esc(item.returnDate || 'Not returned') + '</td>' +
-              '<td>' + esc(item.status || '—') + '</td>' +
-            '</tr>';
-          }).join('')
-        : '<tr><td colspan="6" class="empty-state">' +
-            'No borrowing history available yet.' +
-          '</td></tr>';
-
-      bodyEl.innerHTML =
-        '<div class="det-section">' +
-          '<div class="det-section-title">' + ICON.idcard + ' Borrower Profile</div>' +
-          '<div class="profile-grid">' +
-            '<div class="profile-person">' +
-              '<div class="profile-photo">' + esc(initials(b.name)) + '</div>' +
-              '<div><div class="p-label">Full Legal Name</div><div class="p-value">' + esc(b.name) + '</div>' +
-              '<span class="p-standing ' + (sCls === 'good' ? '' : sCls) + '">' + esc(standingText) + '</span></div>' +
-            '</div>' +
-            '<div>' +
-              '<div class="p-block"><div class="p-label">Residential Address</div><div class="p-value normal">' + esc(streetShort(b.street)) + ', Purok ' + b.purok + '</div></div>' +
-              '<div class="p-block"><div class="p-label">Email Address</div><div class="p-value normal p-inline">' + ICON.mail + (b.email ? esc(b.email) : 'Not provided') + '</div></div>' +
-            '</div>' +
-            '<div>' +
-              '<div class="p-block"><div class="p-label">Contact Number</div><div class="p-value p-inline">' + ICON.phone + esc(b.contact) + '</div></div>' +
-              '<div class="p-block"><div class="p-label">Registered</div><div class="p-value normal p-inline p-reg-date">' + ICON.cal + '<span>' + esc(b.registered) + '</span></div></div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="det-heading">' + ICON.chart + ' Borrowing Summary</div>' +
-        '<div class="summary-grid">' +
-          '<div class="summary-box"><div class="s-label">Total Borrowings</div><div class="s-num">' + (history.length || (b.items.length + b.completed)) + '</div></div>' +
-          '<div class="summary-box"><div class="s-label">Currently Borrowed</div><div class="s-num">' + units + '<small>items</small></div></div>' +
-          '<div class="summary-box"><div class="s-label">Completed</div><div class="s-num">' + b.completed + '</div></div>' +
-          '<div class="summary-box shade"><div class="s-label">Outstanding</div><div class="s-num' + (overdueCount ? ' red' : '') + '">' + overdueCount + '<small>overdue</small></div><div class="s-sub">' + esc(outstandingSub) + '</div></div>' +
-        '</div>' +
-
-        '<div class="det-section">' +
-          '<div class="det-heading">' + ICON.chart + ' Borrowing History</div>' +
-          '<div class="table-responsive">' +
-            '<table class="history-table">' +
-              '<thead><tr>' +
-                '<th>Borrowing ID</th>' +
-                '<th>Equipment</th>' +
-                '<th>Borrow Date</th>' +
-                '<th>Due Date</th>' +
-                '<th>Return Date</th>' +
-                '<th>Status</th>' +
-              '</tr></thead>' +
-              '<tbody>' + historyHtml + '</tbody>' +
-            '</table>' +
-          '</div>' +
-        '</div>';
-
-      openModal('detailsModalBackdrop');
+    if ($('#detHeaderId')) {
+      $('#detHeaderId').textContent = b.id;
     }
 
+    if ($('#detVerifiedChip')) {
+      $('#detVerifiedChip').innerHTML =
+        ICON.check + ' Verified Resident &bull; ' + esc(b.status);
+    }
 
- /* ------------------------------------------------------------------
- Load Borrowers from PostgreSQL through PHP
- ------------------------------------------------------------------ */
+    var standingText = b.status === 'Good Standing'
+      ? 'Good Standing (Eligible to Borrow)'
+      : b.status === 'Overdue'
+        ? 'Overdue (Previous Late Returns)'
+        : b.status === 'Restricted'
+          ? 'Restricted (Not Eligible)'
+          : 'Suspended (Pending Review)';
+
+    var outstandingSub = minDue === null
+      ? 'No pending returns'
+      : (minDue < 0
+          ? dueText(minDue)
+          : 'Due ' + fmtShort(addDays(minDue)));
+
+    var history = Array.isArray(b.history) ? b.history : [];
+
+    var historyHtml = history.length
+      ? history.map(function (item) {
+          return '<tr>' +
+            '<td>' + esc(item.borrowingId) + '</td>' +
+            '<td>' + esc(item.equipmentNames || 'No equipment recorded') + '</td>' +
+            '<td>' + esc(item.borrowDate || '—') + '</td>' +
+            '<td>' + esc(item.dueDate || '—') + '</td>' +
+            '<td>' + esc(item.returnDate || 'Not returned') + '</td>' +
+            '<td>' + esc(item.status || '—') + '</td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="6" class="empty-state">' +
+          'No borrowing history available yet.' +
+        '</td></tr>';
+
+    bodyEl.innerHTML =
+      '<div class="det-section">' +
+        '<div class="det-section-title">' + ICON.idcard + ' Borrower Profile</div>' +
+        '<div class="profile-grid">' +
+          '<div class="profile-person">' +
+            '<div class="profile-photo">' + esc(initials(b.name)) + '</div>' +
+            '<div><div class="p-label">Full Legal Name</div><div class="p-value">' + esc(b.name) + '</div>' +
+            '<span class="p-standing ' + (sCls === 'good' ? '' : sCls) + '">' + esc(standingText) + '</span></div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="p-block"><div class="p-label">Residential Address</div><div class="p-value normal">' + esc(streetShort(b.street)) + ', Purok ' + b.purok + '</div></div>' +
+            '<div class="p-block"><div class="p-label">Email Address</div><div class="p-value normal p-inline">' + ICON.mail + (b.email ? esc(b.email) : 'Not provided') + '</div></div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="p-block"><div class="p-label">Contact Number</div><div class="p-value p-inline">' + ICON.phone + esc(b.contact) + '</div></div>' +
+            '<div class="p-block"><div class="p-label">Registered</div><div class="p-value normal p-inline p-reg-date">' + ICON.cal + '<span>' + esc(b.registered) + '</span></div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="det-heading">' + ICON.chart + ' Borrowing Summary</div>' +
+      '<div class="summary-grid">' +
+        '<div class="summary-box"><div class="s-label">Total Borrowings</div><div class="s-num">' + (history.length || (b.items.length + b.completed)) + '</div></div>' +
+        '<div class="summary-box"><div class="s-label">Currently Borrowed</div><div class="s-num">' + units + '<small>items</small></div></div>' +
+        '<div class="summary-box"><div class="s-label">Completed</div><div class="s-num">' + b.completed + '</div></div>' +
+        '<div class="summary-box shade"><div class="s-label">Outstanding</div><div class="s-num' + (overdueCount ? ' red' : '') + '">' + overdueCount + '<small>overdue</small></div><div class="s-sub">' + esc(outstandingSub) + '</div></div>' +
+      '</div>' +
+
+      '<div class="det-section">' +
+        '<div class="det-heading">' + ICON.chart + ' Borrowing History</div>' +
+        '<div class="table-responsive">' +
+          '<table class="history-table">' +
+            '<thead><tr>' +
+              '<th>Borrowing ID</th>' +
+              '<th>Equipment</th>' +
+              '<th>Borrow Date</th>' +
+              '<th>Due Date</th>' +
+              '<th>Return Date</th>' +
+              '<th>Status</th>' +
+            '</tr></thead>' +
+            '<tbody>' + historyHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+      '</div>';
+
+    openModal('detailsModalBackdrop');
+  }
+
+  /* ------------------------------------------------------------------
+     Load Borrowers from PostgreSQL through PHP
+     ------------------------------------------------------------------ */
   function loadBorrowers() {
     fetch('php/borrowers.php?action=get', {
       method: 'GET',
