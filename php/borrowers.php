@@ -18,6 +18,28 @@ if (!isset($_SESSION['staff'])) {
 require_once __DIR__ . '/db.php';
 
 // ==========================================
+// ACTIVITY LOGGING 
+// ==========================================
+function setAuditActor(PDO $pdo): void
+{
+    $staffId = $_SESSION['staff']['staff_id'] ?? null;
+
+    if (!$staffId) {
+        throw new Exception(
+            'Login session expired. Please log in again.'
+        );
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT set_config('app.changed_by', :staff_id, true)"
+    );
+
+    $stmt->execute([
+        ':staff_id' => (string) $staffId
+    ]);
+}
+
+// ==========================================
 // DETERMINE ACTION
 // ==========================================
 $action = $_GET['action'] ?? '';
@@ -219,6 +241,7 @@ try {
         }
 
         $pdo->beginTransaction();
+        setAuditActor($pdo);
 
         // Generate a unique Borrower ID
         $codeStmt = $pdo->query("
@@ -360,8 +383,13 @@ try {
 
             exit;
         }
+        
+        // Update borrower with activity tracking
+        $pdo->beginTransaction();
 
-        // Update borrower
+        // Set the logged-in staff as the actor
+        setAuditActor($pdo);
+
         $sql = "
             UPDATE public.borrower
             SET
@@ -388,6 +416,8 @@ try {
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$result) {
+            $pdo->rollBack();
+
             http_response_code(404);
 
             echo json_encode([
@@ -397,6 +427,8 @@ try {
 
             exit;
         }
+
+        $pdo->commit();
 
         echo json_encode([
             'success' => true,
@@ -456,6 +488,7 @@ try {
         }
 
         $pdo->beginTransaction();
+        setAuditActor($pdo);
 
         $stmt = $pdo->prepare("
             SELECT
