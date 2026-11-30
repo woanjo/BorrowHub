@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'borrowhub_history_records';
+  let records = [];
   const state = {
     page: 1,
     pageSize: 6,
@@ -9,133 +9,6 @@
     month: '2026-10',
     status: 'All'
   };
-
-  const defaultRecords = [
-    {
-      name: 'Elena Bautista',
-      contact: '0920-777-8899 • Purok 4, Barangay Bulacao',
-      purok: 'Purok 4',
-      equipment: '20 Foldable Chairs',
-      items: [{ name: 'Foldable Chairs (Steel Frame)', description: 'Foldable Steel Chairs', quantity: 20, quantityReturned: 20, unit: 'pcs', condition: 'Good' }],
-      borrowedAt: 'Oct 25, 2026 • 08:30 AM',
-      dueDate: 'Oct 28, 2026',
-      dueTime: '05:00 PM',
-      actualReturn: 'Oct 28, 2026 • 03:30 PM (On Time)',
-      statusDetail: 'Returned On-Time',
-      condition: 'Good (Inspected & Verified)',
-      notes: 'Returned in good condition.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      transactionId: 'TRX-2026-0892',
-      sku: 'BC-2023-014',
-      monthKey: '2026-10'
-    },
-    {
-      name: 'Mark Alcantara',
-      contact: '0917-875-2246 • Purok 1, Barangay Bulacao',
-      purok: 'Purok 1',
-      equipment: '6 Molten Basketballs & Scoreboard',
-      items: [{ name: 'Molten Basketballs & Scoreboard', quantity: 6, quantityReturned: 6, unit: 'items', condition: 'Good' }],
-      borrowedAt: 'Oct 12, 2026 • 09:00 AM',
-      dueDate: 'Oct 14, 2026',
-      dueTime: '05:00 PM',
-      actualReturn: 'Oct 14, 2026 • 03:30 PM (On Time)',
-      statusDetail: 'Returned On-Time',
-      condition: 'Good (Inspected & Verified)',
-      notes: 'No damage or missing units recorded.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      transactionId: 'TRX-2026-0881',
-      monthKey: '2026-10'
-    },
-    {
-      name: 'Pedro Mendoza',
-      contact: '0906-234-1190 • Purok 1, Barangay Bulacao',
-      purok: 'Purok 1',
-      equipment: '30 Monobloc Chairs & 3 Tables',
-      items: [{ name: 'Monobloc Chairs & Tables', quantity: 33, quantityReturned: 33, unit: 'items', condition: 'Good' }],
-      borrowedAt: 'Oct 8, 2026 • 10:00 AM',
-      dueDate: 'Oct 11, 2026',
-      dueTime: '05:00 PM',
-      actualReturn: 'Oct 11, 2026 • 04:10 PM',
-      statusDetail: 'Returned On-Time',
-      condition: 'Good (Inspected & Verified)',
-      notes: 'All items accounted for.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      transactionId: 'TRX-2026-0874',
-      monthKey: '2026-10'
-    },
-    {
-      name: 'Dra. Corazon Aquino',
-      contact: 'Purok 2, Barangay Bulacao',
-      purok: 'Purok 2',
-      equipment: '3 Canopy Tents (10x15)',
-      items: [{ name: 'Canopy Tents (10x15)', quantity: 3, quantityReturned: 3, unit: 'pcs', condition: 'Good' }],
-      borrowedAt: 'Oct 8, 2026 • 08:30 AM',
-      dueDate: 'Oct 10, 2026',
-      dueTime: '05:00 PM',
-      actualReturn: 'Oct 10, 2026 • 03:30 PM',
-      statusDetail: 'Returned On-Time',
-      condition: 'Good (Inspected & Verified)',
-      notes: 'Inspected and cleared for restocking.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      transactionId: 'TRX-2026-0862',
-      monthKey: '2026-10'
-    },
-    {
-      name: 'Zone 2 Homeowners Assn.',
-      contact: 'Purok 2, Barangay Bulacao',
-      purok: 'Purok 2',
-      equipment: '40 Monobloc Chairs & Sound System',
-      items: [{ name: 'Monobloc Chairs & Sound System', quantity: 41, quantityReturned: 40, unit: 'items', condition: 'Missing' }],
-      borrowedAt: 'Oct 6, 2026 • 09:00 AM',
-      dueDate: 'Oct 9, 2026',
-      dueTime: '05:00 PM',
-      actualReturn: 'Oct 10, 2026 • 10:30 AM',
-      statusDetail: 'Returned Late',
-      condition: 'Incomplete Return',
-      notes: 'One unit remains missing and requires follow-up.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      transactionId: 'TRX-2026-0855',
-      monthKey: '2026-10'
-    },
-    {
-      name: 'Eduardo Ramos',
-      contact: '0918-333-9876 • Purok 5, Barangay Bulacao',
-      purok: 'Purok 5',
-      equipment: '1 Gasoline Generator',
-      items: [{ name: 'Gasoline Generator', quantity: 1, quantityReturned: 1, unit: 'unit', condition: 'Good' }],
-      borrowedAt: 'Oct 4, 2026 • 08:30 AM',
-      dueDate: 'Oct 5, 2026',
-      dueTime: '05:00 PM',
-      actualReturn: 'Oct 5, 2026 • 03:30 PM (On Time)',
-      statusDetail: 'Returned On-Time',
-      condition: 'Good (Inspected & Verified)',
-      notes: 'Generator inspected and cleared for use.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      transactionId: 'TRX-2026-0841',
-      monthKey: '2026-10'
-    }
-  ];
-
-  function readStorage() {
-    try {
-      const value = window.localStorage.getItem(STORAGE_KEY);
-      return value ? JSON.parse(value) : null;
-    } catch (error) {
-      return null;
-    }
-  }
-
-  const stored = readStorage();
-  const records = Array.isArray(stored) && stored.length
-    ? stored.concat(defaultRecords.filter(defaultRecord => !stored.some(storedRecord =>
-      storedRecord.transactionId === defaultRecord.transactionId || storedRecord.name === defaultRecord.name)))
-    : defaultRecords.slice();
 
   const tableBody = document.getElementById('historyTableBody');
   const searchInput = document.getElementById('historySearch');
@@ -167,27 +40,71 @@
   }
 
   function getMonthKey(record) {
-    if (record.monthKey) return record.monthKey;
-    const match = String(record.actualReturn || '').match(/(Oct(?:ober)?|Nov(?:ember)?)\s+\d+,\s+2026/i);
-    if (!match) return 'All';
-    return match[1].toLowerCase().indexOf('oct') === 0 ? '2026-10' : '2026-11';
+    const match = String(record.returnedAt || '').match(/^(\d{4})-(\d{2})/);
+    return match ? match[1] + '-' + match[2] : '';
+  }
+
+  function formatDate(value) {
+    if (!value) return 'Not recorded';
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const date = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      : new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime())
+      ? 'Not recorded'
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function formatDateTime(value) {
+    if (!value) return 'Not recorded';
+    const date = new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime())
+      ? 'Not recorded'
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' • ' + date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function isLate(record) {
+    if (!record.returnedAt || !record.dueAt) return false;
+    return new Date(String(record.returnedAt).replace(' ', 'T')) >
+      new Date(String(record.dueAt).replace(' ', 'T'));
+  }
+
+  function normalizeRecord(record) {
+    const purok = record.purok || '';
+    return {
+      id: Number(record.id),
+      borrowingId: Number(record.borrowingId),
+      borrowingReference: record.borrowingReference || 'Borrowing #' + record.id,
+      name: record.name || 'Unknown borrower',
+      contact: (purok ? purok + ' • ' : '') + (record.contactNumber || 'Not provided'),
+      purok: purok,
+      equipment: record.equipment || 'No equipment recorded',
+      equipmentRows: Array.isArray(record.equipmentRows) ? record.equipmentRows : [],
+      borrowedAt: record.borrowedAt,
+      dueAt: record.dueAt,
+      returnedAt: record.returnedAt,
+      status: record.status
+    };
   }
 
   function getFilteredRecords() {
     return records.filter(record => {
-      const searchText = [record.name, record.contact, record.equipment, record.transactionId].join(' ').toLowerCase();
+      const late = isLate(record);
+      const searchText = [record.name, record.contact, record.equipment, record.borrowingReference].join(' ').toLowerCase();
       const statusMatches = state.status === 'All'
-        || (state.status === 'Returned' && record.statusDetail !== 'Returned Late')
-        || (state.status === 'Returned Late' && record.statusDetail === 'Returned Late');
+        || (state.status === 'Returned' && !late)
+        || (state.status === 'Returned Late' && late);
       return searchText.includes(state.search)
+        && record.status === 'Returned'
         && (state.month === 'All' || getMonthKey(record) === state.month)
         && statusMatches;
     });
   }
 
   function renderCounts() {
-    document.getElementById('totalTransactionCount').textContent = '642';
-    document.getElementById('completedReturnCount').textContent = '628';
+    document.getElementById('totalTransactionCount').textContent = String(records.length);
+    document.getElementById('completedReturnCount').textContent = String(records.filter(record => record.status === 'Returned').length);
   }
 
   function renderRows(page) {
@@ -199,19 +116,16 @@
     const visible = filtered.slice(start, start + state.pageSize);
 
     tableBody.innerHTML = visible.map(record => {
-      const late = record.statusDetail === 'Returned Late';
-      const equipmentItems = record.items && record.items.length
-        ? record.items.map(item => item.name).join(', ')
-        : record.equipment;
+      const late = isLate(record);
       return `
         <tr>
           <td><div class="td-borrower-name">${escapeHTML(record.name)}</div><div class="td-borrower-sub">- ${escapeHTML(record.purok || '')}</div></td>
-          <td class="td-equipment">${escapeHTML(record.equipment || equipmentItems)}</td>
-          <td class="td-date">${escapeHTML((record.borrowedAt || '').split(' • ')[0])}</td>
-          <td class="td-date">${escapeHTML(record.dueDate || '')}</td>
-          <td class="td-due-date ${late ? 'bold-red' : ''}">${escapeHTML((record.actualReturn || '').split(' • ')[0])}</td>
+          <td class="td-equipment">${escapeHTML(record.equipment)}</td>
+          <td class="td-date">${escapeHTML(formatDate(record.borrowedAt))}</td>
+          <td class="td-date">${escapeHTML(formatDate(record.dueAt))}</td>
+          <td class="td-due-date ${late ? 'bold-red' : ''}">${escapeHTML(formatDate(record.returnedAt))}</td>
           <td><span class="status-badge ${late ? 'history-late' : 'green'}"><span class="status-dot"></span>${escapeHTML(late ? 'Returned Late' : 'Returned')}</span></td>
-          <td class="history-action-cell"><button type="button" class="history-view-btn" data-history-id="${escapeHTML(record.transactionId || record.name)}">View<br>Details</button></td>
+          <td class="history-action-cell"><button type="button" class="history-view-btn" data-history-id="${record.borrowingId}">View<br>Details</button></td>
         </tr>`;
     }).join('');
 
@@ -224,33 +138,46 @@
     document.getElementById('historyNextBtn').disabled = state.page >= totalPages;
   }
 
+  function loadRecords() {
+    return fetch('php/returns.php?action=get', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    })
+      .then(response => response.json().then(data => {
+        if (!response.ok || !data.success || !Array.isArray(data.records)) {
+          throw new Error(data.message || 'Unable to load borrowing history.');
+        }
+        return data.records;
+      }))
+      .then(data => {
+        records = data.map(normalizeRecord);
+        renderRows(1);
+      });
+  }
+
   function findRecord(id) {
-    return records.find(record => String(record.transactionId || record.name) === id);
+    return records.find(record => String(record.borrowingId) === id);
   }
 
   function openDetails(id) {
     const record = findRecord(id);
     if (!record) return;
-    document.getElementById('historyModalReference').textContent = 'Transaction ID: ' + (record.transactionId || 'Not assigned') + ' • ' + (record.statusDetail || 'Returned');
+    document.getElementById('historyModalReference').textContent = record.borrowingReference + ' • ' + (isLate(record) ? 'Returned Late' : 'Returned');
     document.getElementById('historyDetailName').textContent = record.name;
     document.getElementById('historyDetailContact').textContent = record.contact;
-    document.getElementById('historyDetailBorrowed').textContent = record.borrowedAt || 'Not recorded';
-    document.getElementById('historyDetailExpected').textContent = record.dueDate + ' • ' + (record.dueTime || '');
-    document.getElementById('historyDetailActual').textContent = record.actualReturn || 'Not recorded';
-    document.getElementById('historyDetailCondition').textContent = record.condition || 'Good (Inspected & Verified)';
-    document.getElementById('historyDetailStaff').textContent = (record.staffName || 'Solana Rodrigo') + ' (' + (record.staffRole || 'Barangay Staff') + ')';
-    document.getElementById('historyDetailNotes').textContent = record.notes || 'No additional inspection remarks.';
+    document.getElementById('historyDetailBorrowed').textContent = formatDateTime(record.borrowedAt);
+    document.getElementById('historyDetailExpected').textContent = formatDateTime(record.dueAt);
+    document.getElementById('historyDetailActual').textContent = formatDateTime(record.returnedAt);
+    document.getElementById('historyDetailCondition').textContent = 'Not stored in the current database schema.';
+    document.getElementById('historyDetailStaff').textContent = 'Not recorded';
+    document.getElementById('historyDetailNotes').textContent = 'Inspection remarks are not stored in the current database schema.';
 
-    const items = record.items && record.items.length ? record.items : [{
-      name: record.equipment,
-      quantityReturned: record.quantity || 1,
-      unit: 'item',
-      condition: 'Good'
-    }];
+    const items = record.equipmentRows;
     document.getElementById('historyDetailItems').innerHTML = items.map(item => `
       <div class="history-item">
-        <div><strong>${escapeHTML(item.name)}</strong>${item.description ? '<br><span>' + escapeHTML(item.description) + '</span>' : ''}</div>
-        <strong>${escapeHTML(item.quantityReturned != null ? item.quantityReturned : item.quantity)} <span>${escapeHTML(item.unit || 'units')}</span></strong>
+        <div><strong>${escapeHTML(item.name)}</strong></div>
+        <strong>${escapeHTML(item.quantity == null ? 'Quantity not recorded' : item.quantity + ' ' + (item.unit || 'units'))}</strong>
       </div>`).join('');
 
     modalBackdrop.classList.add('active');
@@ -367,5 +294,10 @@
     });
   }
 
-  renderRows(1);
+  loadRecords().catch(error => {
+    console.error(error);
+    document.getElementById('historyEmpty').textContent = error.message;
+    document.getElementById('historyEmpty').classList.add('visible');
+    renderCounts();
+  });
 }());

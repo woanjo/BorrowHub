@@ -1,62 +1,7 @@
 (function () {
   'use strict';
 
-  const records = [
-    { id: 1, name: 'Maria Santos', contact: 'Purok 2 • 0928-444-5678', equipment: 'White Monobloc Chairs & Foldable Tables', items: 'Monobloc Chairs (40 pcs), Foldable Tables (4 pcs)', dueDate: 'Nov 7, 2026', dueTime: '03:30 PM', status: 'Pending', borrowedAt: 'November 4, 2026 • 08:30 AM', equipmentRows: [{ name: 'White Monobloc Chairs (Uratex 101 Heavy Duty)', quantity: 40, unit: 'pcs', inventoryId: 'BSI-EQ-2023-001', restockBay: 'Restock Bay 1-B' }, { name: 'Heavy-Duty Foldable Tables 6ft (Plastic Top)', quantity: 4, unit: 'pcs', inventoryId: 'BSI-EQ-2023-018', restockBay: 'Restock Bay 2-A' }] },
-    { id: 2, name: 'Roberto Diaz', contact: 'Purok 1 • 0917-555-1234', equipment: 'Heavy-Duty Canopy Tent', items: 'Heavy-Duty Canopy Tent (10×10) (2 items)', dueDate: 'Nov 4, 2026', dueTime: '05:00 PM (Today)', status: 'Due Today' },
-    { id: 3, name: 'Ricardo Dalisay', contact: 'Purok 1 • 0915-888-4455', equipment: 'Portable Sound System', items: 'Portable Sound System + mic (2 items)', dueDate: 'Nov 4, 2026', dueTime: '05:00 PM (Today)', status: 'Due Today' },
-    { id: 4, name: 'Eduardo Ramos', contact: 'Purok 3 • 0918-333-9876', equipment: 'Megaphone & Emergency Gear', items: 'Megaphone & First Aid Kit Box (2 items)', dueDate: 'Nov 3, 2026', dueTime: '02:15 PM (Overdue)', status: 'Overdue' },
-    { id: 5, name: 'Elena Bautista', contact: 'Purok 4 • 0920-777-8899', equipment: 'Foldable Chairs', items: 'Foldable Steel Chairs (20 items)', dueDate: 'Oct 28, 2026', dueTime: '03:30 PM', status: 'Returned', condition: 'Good condition' },
-    { id: 6, name: 'Nenita Gomez', contact: 'Purok 5 • 0933-222-1100', equipment: 'Maintenance/Sanitation', items: 'Grass Cutter & Extension Reel (1 item)', dueDate: 'Oct 21, 2026', dueTime: '04:00 PM', status: 'Returned', condition: 'Good condition' },
-    { id: 7, name: 'Carlos Mendoza', contact: 'Purok 1 • 0916-445-2100', equipment: 'Sports & Youth Equipment', items: 'Basketballs (5 pcs), Volleyball Nets (2 pcs)', dueDate: 'Nov 8, 2026', dueTime: '04:00 PM', status: 'Pending' },
-    { id: 8, name: 'Liza Soberano-Cruz', contact: 'Purok 2 • 0908-551-9002', equipment: 'Chairs & Tables', items: 'Monobloc Chairs (15 pcs), Banquet Table (1 pc)', dueDate: 'Nov 9, 2026', dueTime: '03:00 PM', status: 'Pending' },
-    { id: 9, name: 'Antonio Reyes', contact: 'Purok 3 • 0917-601-3342', equipment: 'Two-Way Radios', items: 'Two-Way Radios (4 pcs), Searchlights (2 pcs)', dueDate: 'Nov 10, 2026', dueTime: '04:30 PM', status: 'Pending' },
-    { id: 10, name: 'Clarissa Bautista', contact: 'Purok 1 • 0921-440-7781', equipment: 'Daycare Center Furniture', items: 'Kiddie Chairs (20 pcs), Activity Tables (4 pcs)', dueDate: 'Nov 11, 2026', dueTime: '03:30 PM', status: 'Pending' },
-    { id: 11, name: 'Fernando Tolentino', contact: 'Purok 4 • 0915-765-2234', equipment: 'Maintenance Tools', items: 'Grass Cutter (1 pc), Wheelbarrows (2 pcs)', dueDate: 'Nov 12, 2026', dueTime: '04:00 PM', status: 'Pending' },
-    { id: 12, name: 'Marisol De Leon', contact: 'Purok 2 • 0918-345-6220', equipment: 'Sound System & Seating', items: 'Monobloc Chairs (50 pcs), PA Sound System (1 pc)', dueDate: 'Nov 13, 2026', dueTime: '03:00 PM', status: 'Pending' },
-    { id: 13, name: 'Jomar Aquino', contact: 'Purok 4 • 0922-555-3490', equipment: 'Extension Ladder', items: 'Extension Ladder (16 ft) (1 pc)', dueDate: 'Nov 14, 2026', dueTime: '04:00 PM', status: 'Pending' },
-    { id: 14, name: 'Teresa Magbanua', contact: 'Purok 1 • 0919-225-0761', equipment: 'Emergency Equipment', items: 'Folding Stretchers (2 pcs), Emergency Tent (1 pc)', dueDate: 'Nov 15, 2026', dueTime: '03:30 PM', status: 'Pending' },
-    { id: 15, name: 'Pedro Mendoza', contact: 'Purok 5 • 0906-234-1190', equipment: 'Chairs & Canopy', items: 'Monobloc Chairs (30 pcs), Canopy Tent (1 pc)', dueDate: 'Nov 16, 2026', dueTime: '05:00 PM', status: 'Pending' },
-    { id: 16, name: 'Roberto Gomez', contact: 'Purok 5 • 0912-390-4420', equipment: 'Water Pump & Hose Set', items: 'Water Pump (1 pc), Heavy Hose (1 set)', dueDate: 'Nov 17, 2026', dueTime: '04:00 PM', status: 'Pending' },
-    { id: 17, name: 'Lourdes Santiago', contact: 'Purok 2 • 0928-224-1900', equipment: 'Portable Sound System', items: 'Portable Sound System (1 set)', dueDate: 'Nov 18, 2026', dueTime: '03:00 PM', status: 'Pending' },
-    { id: 18, name: 'Ramon Bautista', contact: 'Purok 3 • 0917-900-1022', equipment: 'Disaster Response Kit', items: 'Emergency Kit (3 sets)', dueDate: 'Nov 19, 2026', dueTime: '05:00 PM', status: 'Pending' },
-    { id: 19, name: 'Angelica Reyes', contact: 'Purok 4 • 0920-810-3677', equipment: 'Foldable Tables', items: 'Foldable Tables (6 pcs)', dueDate: 'Nov 20, 2026', dueTime: '04:30 PM', status: 'Pending' },
-    { id: 20, name: 'Danilo Soriano', contact: 'Purok 1 • 0916-781-1202', equipment: 'Canopy Tent', items: 'Canopy Tent (10×10) (1 pc)', dueDate: 'Nov 4, 2026', dueTime: '05:00 PM (Today)', status: 'Due Today' },
-    { id: 21, name: 'Joshua Flores', contact: 'Purok 3 • 0908-559-6623', equipment: 'Sports & Youth Equipment', items: 'Volleyballs (4 pcs), Net (1 pc)', dueDate: 'Nov 4, 2026', dueTime: '05:00 PM (Today)', status: 'Due Today' },
-    { id: 22, name: 'Teresa Cruz', contact: 'Purok 5 • 0915-330-8754', equipment: 'Public Address System', items: 'PA System (1 set), Wireless Microphone (2 pcs)', dueDate: 'Nov 4, 2026', dueTime: '05:00 PM (Today)', status: 'Due Today' },
-    { id: 23, name: 'Mark Alcantara', contact: 'Purok 2 • 0917-875-2246', equipment: 'Chairs & Tables', items: 'Monobloc Chairs (25 pcs), Tables (3 pcs)', dueDate: 'Nov 2, 2026', dueTime: '02:00 PM (Overdue)', status: 'Overdue' },
-    { id: 24, name: 'Liza Ramos', contact: 'Purok 4 • 0923-411-9081', equipment: 'Disaster Response Kit', items: 'Emergency Tent (1 pc), First Aid Kit (2 pcs)', dueDate: 'Nov 2, 2026', dueTime: '02:00 PM (Overdue)', status: 'Overdue' }
-  ];
-
-  const HISTORY_STORAGE_KEY = 'borrowhub_history_records';
-  const RETURN_STORAGE_KEY = 'borrowhub_return_records';
-
-  function readStoredJson(key) {
-    try {
-      const value = window.localStorage.getItem(key);
-      return value ? JSON.parse(value) : null;
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function saveStoredJson(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (error) {
-      showToast('This browser could not save the return record.');
-      return false;
-    }
-  }
-
-  const storedReturns = readStoredJson(RETURN_STORAGE_KEY);
-  if (Array.isArray(storedReturns)) {
-    storedReturns.forEach(function (storedRecord) {
-      const existing = records.find(function (record) { return record.id === storedRecord.id; });
-      if (existing) Object.assign(existing, storedRecord);
-    });
-  }
+  let records = [];
 
   const state = { page: 1, pageSize: 6, search: '', status: 'All' };
   const tbody = document.getElementById('returnsBody');
@@ -89,7 +34,7 @@
 
   function getCounts() {
     return records.reduce(function (counts, record) {
-      counts[record.status] += 1;
+      if (Object.prototype.hasOwnProperty.call(counts, record.status)) counts[record.status] += 1;
       return counts;
     }, { Pending: 0, 'Due Today': 0, Overdue: 0, Returned: 0 });
   }
@@ -127,6 +72,9 @@
     const visible = filtered.slice(start, start + state.pageSize);
     tbody.innerHTML = visible.map(function (record) {
       const dueClass = record.status === 'Overdue' ? 'is-overdue' : record.status === 'Due Today' ? 'is-today' : '';
+      const quantityUnavailable = !record.equipmentRows.length || record.equipmentRows.some(function (item) {
+        return !Number.isInteger(item.quantity) || item.quantity < 1;
+      });
       const actionLabel = record.status === 'Returned' ? 'Returned' : record.status === 'Overdue' ? 'View Details' : 'Process Return';
       const actionType = record.status === 'Returned' || record.status === 'Overdue' ? 'view' : 'process';
       const icon = actionType === 'view'
@@ -137,7 +85,7 @@
         '<td><div class="equipment-name">' + escapeHTML(record.equipment) + '</div><span class="equipment-sub">' + escapeHTML(record.items) + '</span></td>' +
         '<td><div class="due-date ' + dueClass + '">' + escapeHTML(record.dueDate) + '<span class="due-time">' + escapeHTML(record.dueTime) + '</span></div></td>' +
         '<td><span class="status-badge ' + statusClass(record.status) + '">' + escapeHTML(record.status) + '</span></td>' +
-        '<td class="action-cell"><button type="button" class="action-btn ' + (record.status === 'Overdue' ? 'view' : record.status === 'Returned' ? 'returned-button' : '') + '" data-action="' + actionType + '" data-id="' + record.id + '">' +
+        '<td class="action-cell"><button type="button" class="action-btn ' + (record.status === 'Overdue' ? 'view' : record.status === 'Returned' ? 'returned-button' : '') + '" data-action="' + actionType + '" data-id="' + record.id + '"' + (actionType === 'process' && quantityUnavailable ? ' disabled title="Borrowed quantities are missing from the database record."' : '') + '>' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + actionLabel + '</button></td>' +
         '</tr>';
     }).join('');
@@ -167,36 +115,88 @@
     }, 2800);
   }
 
-  function getEquipmentRows(record) {
-    if (record.returnItems) return record.returnItems;
-    if (record.equipmentRows) {
-      return record.equipmentRows.map(function (item) {
-        return {
-          name: item.name,
-          quantity: item.quantity,
-          unit: item.unit,
-          inventoryId: item.inventoryId,
-          restockBay: item.restockBay
-        };
-      });
-    }
+  function formatDate(value) {
+    if (!value) return 'Not recorded';
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const date = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      : new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime())
+      ? 'Not recorded'
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
 
-    const quantity = record.items.match(/\((\d+)\s+(pcs?|items?|sets?)\)/i);
-    return [{
-      name: record.equipment,
-      quantity: quantity ? Number(quantity[1]) : 1,
-      unit: quantity ? quantity[2].toLowerCase() : 'item',
-      inventoryId: 'BSI-EQ-2023-' + String(record.id).padStart(3, '0'),
-      restockBay: 'Restock Bay 1-B'
-    }];
+  function formatTime(value) {
+    if (!value) return '';
+    const date = new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime())
+      ? ''
+      : date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function parseDateTime(value) {
+    if (!value) return null;
+    const dateOnly = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const date = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  function normalizeRecord(record) {
+    const purok = record.purok || '';
+    const phone = record.contactNumber || 'Not provided';
+    const dueAt = parseDateTime(record.dueAt);
+    const today = new Date();
+    let status = record.status === 'Returned' ? 'Returned' : 'Pending';
+    if (status !== 'Returned' && dueAt) {
+      if (dueAt.getTime() <= today.getTime()) {
+        status = 'Overdue';
+      } else if (dueAt.toDateString() === today.toDateString()) {
+        status = 'Due Today';
+      }
+    }
+    return {
+      id: Number(record.id),
+      borrowingId: Number(record.borrowingId),
+      borrowingReference: record.borrowingReference,
+      name: record.name || 'Unknown borrower',
+      contact: purok ? purok + ' • ' + phone : phone,
+      contactNumber: phone,
+      purok: purok,
+      address: record.address || '',
+      equipment: record.equipment || 'No equipment recorded',
+      items: record.items || '',
+      borrowedAt: record.borrowedAt,
+      dueAt: record.dueAt,
+      dueDate: formatDate(record.dueAt),
+      dueTime: formatTime(record.dueAt),
+      returnedAt: record.returnedAt,
+      status: status,
+      equipmentRows: Array.isArray(record.equipmentRows) ? record.equipmentRows : []
+    };
+  }
+
+  async function loadRecords() {
+    const response = await fetch('php/returns.php?action=get', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success || !Array.isArray(data.records)) {
+      throw new Error(data.message || 'Unable to load borrowing records.');
+    }
+    records = data.records.map(normalizeRecord);
+    renderRows();
+  }
+
+  function getEquipmentRows(record) {
+    return Array.isArray(record.equipmentRows) ? record.equipmentRows : [];
   }
 
   function getBorrowedAt(record) {
-    if (record.borrowedAt) return record.borrowedAt;
-    const borrowedDate = new Date(record.dueDate + ' 08:30 AM');
-    borrowedDate.setDate(borrowedDate.getDate() - 3);
-    return borrowedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) +
-      ' • ' + borrowedDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    return record.borrowedAt ? formatTurnover(record.borrowedAt) : 'Not recorded';
   }
 
   function getLocalDateTimeValue(date) {
@@ -210,15 +210,15 @@
   }
 
   function getReturnReference(record) {
-    return record.returnReference || 'RET-2026-' + String(1108 + record.id).padStart(4, '0');
+    return record.returnReference || 'Not stored';
   }
 
   function getBorrowingReference(record) {
-    return record.borrowingReference || 'TRX-2026-' + String(1103 + record.id).padStart(4, '0');
+    return record.borrowingReference || 'Borrowing #' + record.id;
   }
 
   function formatQuantity(quantity, unit) {
-    return quantity + ' ' + unit;
+    return quantity == null ? 'Not recorded' : quantity + ' ' + unit;
   }
 
   function renderProcessEquipment(record) {
@@ -287,23 +287,25 @@
 
   function renderDetailsEquipment(items) {
     document.getElementById('detailsEquipmentRows').innerHTML = items.map(function (item) {
+      const returnedQuantity = item.quantityReturned == null
+        ? 'Not recorded'
+        : formatQuantity(item.quantityReturned, escapeHTML(item.unit));
+      const condition = item.condition || 'Not recorded';
       return '<tr>' +
         '<td class="return-equipment-name">' + escapeHTML(item.name) + '</td>' +
         '<td>' + formatQuantity(item.quantity, escapeHTML(item.unit)) + '</td>' +
-        '<td>' + formatQuantity(item.quantityReturned, escapeHTML(item.unit)) + '</td>' +
-        '<td><span class="condition-badge ' + (item.condition === 'Good' ? 'good' : 'needs-attention') + '"><span aria-hidden="true">' +
-        (item.condition === 'Good' ? '✓' : '!') + '</span>' + escapeHTML(item.condition) + '</span></td>' +
+        '<td>' + returnedQuantity + '</td>' +
+        '<td><span class="condition-badge needs-attention"><span aria-hidden="true">!</span>' + escapeHTML(condition) + '</span></td>' +
         '</tr>';
     }).join('');
   }
 
   function openProcessView(record) {
     const now = new Date();
-    const contactParts = record.contact.split(' • ');
     document.getElementById('processBorrowerName').textContent = record.name;
-    document.getElementById('processResidence').textContent = 'Resident borrower';
-    document.getElementById('processContact').textContent = contactParts[1] || 'Not provided';
-    document.getElementById('processContactPurok').textContent = contactParts[0] || 'Resident borrower';
+    document.getElementById('processResidence').textContent = record.address || 'Address not recorded';
+    document.getElementById('processContact').textContent = record.contactNumber;
+    document.getElementById('processContactPurok').textContent = record.purok || 'Purok not recorded';
     document.getElementById('processDeadline').textContent = record.dueDate;
     document.getElementById('processDueTime').textContent = record.dueTime.replace(/\s*\((Today|Overdue)\)/, '') + ' (Cut-off)';
     document.getElementById('turnoverTime').value = getLocalDateTimeValue(now);
@@ -317,48 +319,30 @@
 
   function updateProcessTime(record) {
     const turnoverValue = document.getElementById('turnoverTime').value;
-    const dueValue = record.dueDate + ' ' + record.dueTime.replace(/\s*\((Today|Overdue)\)/, '');
-    const status = new Date(turnoverValue) <= new Date(dueValue) ? 'On-Time Check-In' : 'Late Check-In';
+    const dueAt = new Date(String(record.dueAt).replace(' ', 'T'));
+    const status = new Date(turnoverValue) <= dueAt ? 'On-Time Check-In' : 'Late Check-In';
     document.getElementById('processTurnoverStatus').textContent = status;
     document.getElementById('processTurnoverStatus').classList.toggle('late', status === 'Late Check-In');
   }
 
-  function makeStoredReturn(record) {
-    const rows = getEquipmentRows(record).map(function (item) {
-      return {
-        name: item.name,
-        quantity: item.quantity,
-        quantityReturned: item.quantity,
-        unit: item.unit,
-        condition: record.condition && record.condition !== 'Good condition' ? record.condition : 'Good'
-      };
-    });
-    return {
-      items: rows,
-      overallCondition: 'Good (Inspected & Verified)',
-      damagedQuantity: 0,
-      missingQuantity: 0,
-      notes: record.notes || 'All returned equipment was inspected. No damage or missing units were recorded.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      timestamp: record.dueDate + ' • ' + record.dueTime.replace(/\s*\((Today|Overdue)\)/, ''),
-      turnoverStatus: 'Returned On Time'
-    };
-  }
-
   function openDetailsView(record) {
     const isReturned = record.status === 'Returned';
-    const inspection = record.returnInspection || (isReturned ? makeStoredReturn(record) : null);
-    const items = inspection ? inspection.items : getEquipmentRows(record).map(function (item) {
+    const items = getEquipmentRows(record).map(function (item) {
       return {
         name: item.name,
         quantity: item.quantity,
-        quantityReturned: 0,
+        quantityReturned: isReturned ? null : 0,
         unit: item.unit,
-        condition: 'Awaiting inspection'
+        condition: isReturned ? 'Not recorded' : 'Awaiting inspection'
       };
     });
-    const turnoverStatus = inspection ? inspection.turnoverStatus : 'Return pending';
+    const turnoverStatus = !isReturned
+      ? 'Return pending'
+      : !record.returnedAt
+        ? 'Return date not recorded'
+        : new Date(String(record.returnedAt).replace(' ', 'T')) <= new Date(String(record.dueAt).replace(' ', 'T'))
+          ? 'Returned On Time'
+          : 'Returned Late';
 
     const modalStatus = document.getElementById('modalStatus');
     modalStatus.hidden = false;
@@ -369,19 +353,19 @@
     document.getElementById('detailsBorrowerName').textContent = record.name;
     document.getElementById('detailsBorrowedAt').textContent = getBorrowedAt(record);
     document.getElementById('detailsDeadline').textContent = record.dueDate + ' • ' + record.dueTime.replace(/\s*\((Today|Overdue)\)/, '');
-    document.getElementById('detailsTurnoverAt').textContent = inspection ? inspection.timestamp : 'Not recorded';
+    document.getElementById('detailsTurnoverAt').textContent = record.returnedAt ? formatTurnover(record.returnedAt) : 'Not recorded';
     document.getElementById('detailsTurnoverStatus').textContent = turnoverStatus;
     document.getElementById('detailsTurnoverStatus').classList.toggle('late', turnoverStatus === 'Returned Late');
     renderDetailsEquipment(items);
-    document.getElementById('detailsOverallCondition').textContent = inspection ? inspection.overallCondition : 'Pending inspection';
-    document.getElementById('detailsDamagedQuantity').textContent = (inspection ? inspection.damagedQuantity : 0) + ' pcs';
-    document.getElementById('detailsMissingQuantity').textContent = (inspection ? inspection.missingQuantity : items.reduce(function (sum, item) {
-      return sum + item.quantity - item.quantityReturned;
-    }, 0)) + ' pcs';
-    document.getElementById('detailsNotes').textContent = inspection ? inspection.notes : 'Physical inspection has not been completed.';
-    document.getElementById('detailsStaffName').textContent = inspection ? inspection.staffName : 'Not assigned';
-    document.getElementById('detailsStaffRole').textContent = inspection ? inspection.staffRole : 'Pending inspection';
-    document.getElementById('detailsTimestamp').textContent = inspection ? inspection.timestamp : '';
+    document.getElementById('detailsOverallCondition').textContent = isReturned ? 'Not stored in database' : 'Pending inspection';
+    document.getElementById('detailsDamagedQuantity').textContent = 'Not stored';
+    document.getElementById('detailsMissingQuantity').textContent = 'Not stored';
+    document.getElementById('detailsNotes').textContent = isReturned
+      ? 'Inspection remarks are not stored in the current database schema.'
+      : 'Physical inspection has not been completed.';
+    document.getElementById('detailsStaffName').textContent = 'Not recorded';
+    document.getElementById('detailsStaffRole').textContent = 'Not recorded';
+    document.getElementById('detailsTimestamp').textContent = '';
     document.getElementById('detailsProcessBtn').hidden = isReturned;
     document.getElementById('printReturnReceiptBtn').hidden = !isReturned;
     document.getElementById('closeDetailsBtn').hidden = !isReturned;
@@ -389,6 +373,13 @@
   }
 
   function openModal(record, mode) {
+    if (mode === 'process' && (!record.equipmentRows.length || record.equipmentRows.some(function (item) {
+      return !Number.isInteger(item.quantity) || item.quantity < 1;
+    }))) {
+      showToast('Cannot process this return because borrowed item quantities are missing from the database record.');
+      return;
+    }
+
     if (modalBackdrop.hidden) lockPageScroll();
     activeRecord = record;
     modalMode = mode;
@@ -406,6 +397,7 @@
     });
     document.getElementById('completeReturnBtn').hidden = mode !== 'process';
     document.getElementById('inspectedBy').hidden = mode !== 'process';
+    document.getElementById('inspectedBy').textContent = 'Inspection details are not saved to the database.';
     document.getElementById('detailsProcessBtn').hidden = true;
     document.getElementById('printReturnReceiptBtn').hidden = true;
     document.getElementById('closeDetailsBtn').hidden = true;
@@ -518,82 +510,43 @@
     event.preventDefault();
     if (!activeRecord || modalMode !== 'process') return;
 
-    const returnedItems = processItems.map(function (item) {
-      return {
-        name: item.name,
-        quantity: item.quantity,
-        quantityReturned: item.quantityReturned,
-        unit: item.unit,
-        inventoryId: item.inventoryId,
-        restockBay: item.restockBay,
-        condition: selectedProcessCondition === 'Damaged' ? 'Damaged' : item.quantityReturned < item.quantity ? 'Missing' : 'Good'
-      };
-    });
-    const missingQuantity = returnedItems.reduce(function (sum, item) {
-      return sum + item.quantity - item.quantityReturned;
-    }, 0);
-    const damagedQuantity = selectedProcessCondition === 'Damaged'
-      ? returnedItems.reduce(function (sum, item) { return sum + item.quantityReturned; }, 0)
-      : 0;
     const turnoverValue = document.getElementById('turnoverTime').value;
-    const dueValue = activeRecord.dueDate + ' ' + activeRecord.dueTime.replace(/\s*\((Today|Overdue)\)/, '');
-    const turnoverStatus = new Date(turnoverValue) <= new Date(dueValue) ? 'Returned On Time' : 'Returned Late';
-    const borrowerName = activeRecord.name;
-
-    activeRecord.borrowedAt = getBorrowedAt(activeRecord);
-    activeRecord.borrowingReference = getBorrowingReference(activeRecord);
-    activeRecord.returnReference = getReturnReference(activeRecord);
-    activeRecord.returnedAt = turnoverValue;
-    activeRecord.returnItems = returnedItems;
-    activeRecord.returnInspection = {
-      items: returnedItems,
-      overallCondition: selectedProcessCondition === 'Good Condition'
-        ? 'Good (Inspected & Verified)'
-        : selectedProcessCondition === 'Damaged'
-          ? 'Returned with Damage'
-          : 'Incomplete Return',
-      damagedQuantity: damagedQuantity,
-      missingQuantity: missingQuantity,
-      notes: document.getElementById('returnNotes').value.trim() || 'No additional inspection remarks.',
-      staffName: 'Solana Rodrigo',
-      staffRole: 'Barangay Staff',
-      timestamp: formatTurnover(turnoverValue),
-      turnoverStatus: turnoverStatus
-    };
-    activeRecord.status = 'Returned';
-    activeRecord.condition = activeRecord.returnInspection.overallCondition;
-    activeRecord.notes = activeRecord.returnInspection.notes;
-
-    saveStoredJson(RETURN_STORAGE_KEY, records);
-    const historyRecords = readStoredJson(HISTORY_STORAGE_KEY) || [];
-    const historyIndex = historyRecords.findIndex(function (record) {
-      return record.name === activeRecord.name && record.transactionId === getBorrowingReference(activeRecord);
-    });
-    const historyRecord = {
-      name: activeRecord.name,
-      contact: activeRecord.contact,
-      equipment: activeRecord.equipment,
-      items: activeRecord.returnItems,
-      borrowedAt: activeRecord.borrowedAt,
-      dueDate: activeRecord.dueDate,
-      dueTime: activeRecord.dueTime,
-      actualReturn: formatTurnover(turnoverValue),
-      status: 'Returned',
-      statusDetail: turnoverStatus === 'Returned Late' ? 'Returned Late' : 'Returned On-Time',
-      condition: activeRecord.returnInspection.overallCondition,
-      notes: activeRecord.returnInspection.notes,
-      staffName: activeRecord.returnInspection.staffName,
-      staffRole: activeRecord.returnInspection.staffRole,
-      transactionId: getBorrowingReference(activeRecord),
-      returnId: getReturnReference(activeRecord)
-    };
-    if (historyIndex >= 0) historyRecords[historyIndex] = historyRecord;
-    else historyRecords.unshift(historyRecord);
-    saveStoredJson(HISTORY_STORAGE_KEY, historyRecords);
-
-    closeModal();
-    renderRows();
-    showToast('Return recorded for ' + borrowerName + '.');
+    const completeButton = document.getElementById('completeReturnBtn');
+    completeButton.disabled = true;
+    fetch('php/returns.php?action=complete', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        borrowing_id: activeRecord.borrowingId,
+        return_date: turnoverValue
+      })
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Unable to save the return.');
+          }
+          return data;
+        });
+      })
+      .then(async function () {
+        closeModal();
+        try {
+          await loadRecords();
+        } catch (error) {
+          console.error(error);
+          showToast('Return was saved, but the list could not be refreshed: ' + error.message);
+          return;
+        }
+        showToast('Return date and status saved. Inspection condition, quantities, and notes are not stored by the current database schema.');
+      })
+      .catch(function (error) {
+        showToast(error.message);
+      })
+      .finally(function () {
+        completeButton.disabled = false;
+      });
   });
 
   document.getElementById('detailsProcessBtn').addEventListener('click', function () {
@@ -710,4 +663,10 @@ document.addEventListener('click', (e) => {
   });
 
   renderRows();
+  loadRecords().catch(function (error) {
+    console.error(error);
+    document.getElementById('emptyState').textContent = error.message;
+    document.getElementById('emptyState').hidden = false;
+    showToast(error.message);
+  });
 }());
