@@ -3,6 +3,7 @@
 
   let equipmentList = [];
   let categoriesLoaded = false;
+  let currentUserRole = '';
 
   // Filter state
   let searchQuery = '';
@@ -54,7 +55,7 @@
     }, 3000);
   }
 
-  // Fetch live equipment and categories from PHP backend (Option 1)
+  // Fetch live equipment and categories from PHP backend
   async function loadEquipmentData() {
     try {
       const response = await fetch('php/equipment.php?action=get');
@@ -157,7 +158,7 @@
     if (elMaint) elMaint.textContent = maintenanceUnits;
   }
 
-  // Category-specific crisp SVG icon helper
+  // Category-specific SVG icon helper
   function getCategoryIconSVG(category, isMaintenance) {
     if (isMaintenance) {
       return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="14" r="4"/><line x1="12" y1="6" x2="12.01" y2="6"/></svg>`;
@@ -197,7 +198,7 @@
     return `<span class="status-pill available">${escapeHTML(status)}</span>`;
   }
 
-  // Render Equipment Inventory Table
+  // Render Equipment Inventory Table (Includes View, Update, and Delete buttons)
   function renderTable() {
     const filtered = equipmentList.filter(item => {
       const name = (item.name || '').toLowerCase();
@@ -331,40 +332,43 @@
     }
   });
 
-  // LOAD CURRENTLY LOGGED-IN STAFF PROFILE
- async function loadLoggedInStaff() {
-  const nameElement = document.getElementById("loggedInName");
-  const roleElement = document.getElementById("loggedInRole");
+  // ==========================================================================
+  // LOAD CURRENTLY LOGGED-IN STAFF PROFILE & ROLE
+  // ==========================================================================
+  async function loadLoggedInStaff() {
+    const nameElement = document.getElementById('loggedInName');
+    const roleElement = document.getElementById('loggedInRole');
 
-  try {
-    const response = await fetch("php/current_user.php", {
-        method: "GET",
-        credentials: "same-origin",
+    try {
+      const response = await fetch('php/current_user.php', {
+        method: 'GET',
+        credentials: 'same-origin',
         headers: {
-            "Accept": "application/json"
+          'Accept': 'application/json'
         }
-    });
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to load staff profile.");
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to load staff profile.');
+      }
+
+      const user = result.user;
+
+      if (nameElement) nameElement.textContent = user.name || 'Unknown Staff';
+      if (roleElement) roleElement.textContent = user.role || 'Staff';
+
+      currentUserRole = (user.role || '').trim().toLowerCase();
+      document.body.dataset.role = currentUserRole;
+    } catch (error) {
+      console.error('Profile loading error:', error);
+      if (nameElement) nameElement.textContent = 'Not logged in';
+      if (roleElement) roleElement.textContent = 'Guest';
+      currentUserRole = '';
+      document.body.dataset.role = '';
     }
-
-    const user = result.user;
-
-    nameElement.textContent = user.name || "Unknown Staff";
-    roleElement.textContent = user.role || "Staff";
-    currentUserRole = (user.role || "").trim().toLowerCase();
-    document.body.dataset.role = currentUserRole;
-
-  } catch (error) {
-    console.error("Profile loading error:", error);
-
-    nameElement.textContent = "Not logged in";
-    roleElement.textContent = "Guest";
   }
-}
 
   // ==========================================================================
   // MODAL 1: Add New Equipment (Connected to public.add_equipment)
@@ -441,7 +445,7 @@
 
     openModal('detailsModalBackdrop');
   }
-  
+
   // ==========================================================================
   // MODAL 3: Update Equipment (Connected to public.update_equipment)
   // ==========================================================================
@@ -501,7 +505,48 @@
     }
   });
 
-  // Delegate Eye (View Details) & Update Equipment row buttons
+  // ==========================================================================
+  // MODAL 4: Delete Equipment (Admin Only — Connected to public.remove_equipment)
+  // ==========================================================================
+  const deleteEquipmentForm = document.getElementById('deleteEquipmentForm');
+
+  function openDeleteModal(item) {
+    const idInput = document.getElementById('deleteEquipId');
+    const nameLabel = document.getElementById('deleteEquipName');
+    if (idInput) idInput.value = item.id;
+    if (nameLabel) nameLabel.textContent = item.name || 'this item';
+    openModal('deleteModalBackdrop');
+  }
+
+  if (deleteEquipmentForm) {
+    deleteEquipmentForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData();
+      formData.append('equipment_id', document.getElementById('deleteEquipId').value);
+
+      try {
+        const response = await fetch('php/equipment.php?action=delete', {
+          method: 'POST',
+          body: formData
+        });
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Could not delete equipment.');
+        }
+
+        closeModal('deleteModalBackdrop');
+        showToast(result.message || 'Equipment removed successfully!');
+        await loadEquipmentData();
+      } catch (err) {
+        closeModal('deleteModalBackdrop');
+        showToast(err.message, true);
+      }
+    });
+  }
+
+  // Delegate View Details, Update Equipment, and Delete Equipment row buttons
   tbody.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;
@@ -509,10 +554,19 @@
     const item = equipmentList.find(eq => String(eq.id) === String(id));
     if (!item) return;
 
-    if (btn.getAttribute('data-action') === 'view') {
+    const action = btn.getAttribute('data-action');
+    if (action === 'view') {
       openDetailsModal(item);
-    } else if (btn.getAttribute('data-action') === 'edit') {
+    } else if (action === 'edit') {
       openEditModal(item);
+    } else if (action === 'delete') {
+      if (currentUserRole !== 'admin') {
+        showRestrictedModal(
+          "You don't have permission to delete equipment. This action is restricted to Admin accounts and is only available to authorized administrators."
+        );
+        return;
+      }
+      openDeleteModal(item);
     }
   });
 
@@ -554,7 +608,7 @@
   });
 
   // ==========================================================================
-  // Mobile Menu & Administration Access Restriction
+  // Mobile Menu & Access Restriction Modal
   // ==========================================================================
   const mobileMenuBtn = document.getElementById('mobileMenuBtn');
   const navLinks = document.getElementById('navLinks');
@@ -568,11 +622,16 @@
   const adminBtn = document.getElementById('adminDropdownBtn');
   const restrictedOverlay = document.getElementById('restrictedOverlay');
   const closeRestricted = document.getElementById('closeRestricted');
+  const restrictedMessage =
+    document.getElementById('restrictedMessage') ||
+    (restrictedOverlay ? restrictedOverlay.querySelector('p') : null);
 
-  const accountRole = (document.body.dataset.role || '').trim().toLowerCase();
-  const isAdmin = accountRole === 'admin';
-
-  function showRestrictedModal() {
+  function showRestrictedModal(customText) {
+    if (restrictedMessage) {
+      restrictedMessage.textContent =
+        customText ||
+        "You don't have permission to access Administration. This section is restricted to Admin accounts and is only available to authorized administrators.";
+    }
     if (restrictedOverlay) {
       restrictedOverlay.classList.remove('hidden');
     }
@@ -589,7 +648,7 @@
       e.preventDefault();
       e.stopPropagation();
 
-      if (!isAdmin) {
+      if (currentUserRole !== 'admin') {
         adminWrapper.classList.remove('open');
         adminBtn.setAttribute('aria-expanded', 'false');
         showRestrictedModal();

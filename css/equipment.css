@@ -1547,6 +1547,30 @@ body.modal-open {
   transition: background 0.15s ease;
 }
 
+.btn-delete-row {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-delete-row:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.btn-delete-row svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* ==========================================================================
    Toast Notification
    ========================================================================== */
