@@ -187,6 +187,35 @@
     }
   });
 
+  /* ------------------------------------------------------------------
+     Navbar & Administration Access Guard
+     ------------------------------------------------------------------ */
+  var adminNavLink = $('#adminNavLink');
+  var restrictedOverlay = $('#restrictedOverlay');
+  var closeRestrictedBtn = $('#closeRestricted');
+
+  if (adminNavLink) {
+    adminNavLink.addEventListener('click', function (e) {
+      if (currentUserRole !== 'admin') {
+        e.preventDefault();
+        if (navLinks) navLinks.classList.remove('open');
+        if (restrictedOverlay) restrictedOverlay.classList.remove('hidden');
+      }
+    });
+  }
+
+  if (closeRestrictedBtn && restrictedOverlay) {
+    closeRestrictedBtn.addEventListener('click', function () {
+      restrictedOverlay.classList.add('hidden');
+    });
+
+    restrictedOverlay.addEventListener('mousedown', function (e) {
+      if (e.target === restrictedOverlay) {
+        restrictedOverlay.classList.add('hidden');
+      }
+    });
+  }
+  
   var searchInput = $('#searchInput');
   if (searchInput) {
     searchInput.addEventListener('input', function () {
