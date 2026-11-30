@@ -92,14 +92,16 @@ try {
             ]);
 
             $result = $stmt->fetch();
+
+            // Commit BEFORE sending the response and breaking out of switch
+            $pdo->commit();
+
             echo json_encode([
                 'success'          => true,
                 'new_equipment_id' => $result['p_new_equipment_id'] ?? null,
                 'message'          => 'Equipment added successfully.'
             ]);
             break;
-
-            $pdo->commit();
 
         // 3. UPDATE — calls public.update_equipment()
         case 'update':
@@ -115,6 +117,10 @@ try {
             $description   = isset($_POST['description']) ? trim($_POST['description']) : null;
             $quantity      = isset($_POST['quantity']) && $_POST['quantity'] !== '' ? (int) $_POST['quantity'] : null;
             $status        = isset($_POST['status']) && $_POST['status'] !== '' ? trim($_POST['status']) : null;
+
+            $pdo->beginTransaction();
+
+            setAuditActor($pdo);
 
             $stmt = $pdo->prepare("
                 CALL public.update_equipment(
@@ -135,6 +141,8 @@ try {
                 ':status'        => $status
             ]);
 
+            $pdo->commit();
+
             echo json_encode([
                 'success' => true,
                 'message' => 'Equipment updated successfully.'
@@ -148,8 +156,46 @@ try {
                 'message' => 'Invalid or missing action parameter.'
             ]);
             break;
+
+        case 'delete':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                http_response_code(405);
+                echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+                exit;
+            }
+
+            $userRole = strtolower($_SESSION['staff']['role'] ?? '');
+            if ($userRole !== 'admin') {
+                http_response_code(403);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Access denied. Only admin can delete equipment.'
+                ]);
+                exit;
+            }
+
+            $equipmentId = isset($_POST['equipment_id']) ? (int) $_POST['equipment_id'] : null;
+
+            $pdo->beginTransaction();
+
+            setAuditActor($pdo);
+
+            $stmt = $pdo->prepare("Call public.remove_equipment(:equipment_id)");
+            $stmt->execute(['equipment_id' => $equipmentId]);
+
+            $pdo->commit();
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Equipment deleted successfully.']);
+            break;
     }
 } catch (PDOException $e) {
+    // Undo any unfinished transaction if an error happened
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
     http_response_code(400);
     $cleanMessage = preg_replace('/^SQLSTATE\[[^\]]+\]:.*ERROR:\s*/s', '', $e->getMessage());
     $cleanMessage = strtok($cleanMessage, "\n");
