@@ -349,6 +349,8 @@
 
     nameElement.textContent = user.name || "Unknown Staff";
     roleElement.textContent = user.role || "Staff";
+    currentUserRole = (user.role || "").trim().toLowerCase();
+    document.body.dataset.role = currentUserRole;
 
   } catch (error) {
     console.error("Profile loading error:", error);
