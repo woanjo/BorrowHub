@@ -523,8 +523,13 @@ function renderRows() {
 
     emptyState.hidden = visible.length > 0;
 
+    const shownSoFar = Math.min(
+    start + visible.length,
+    filtered.length
+);
+
     showingText.innerHTML = `
-        Showing <strong>${visible.length}</strong>
+        Showing <strong>${shownSoFar}</strong>
         of <strong>${filtered.length}</strong> activities
     `;
 
@@ -579,6 +584,41 @@ nextPage.addEventListener("click", () => {
     }
 });
 
+// LOAD CURRENTLY LOGGED-IN STAFF PROFILE
+async function loadLoggedInStaff() {
+  const nameElement = document.getElementById("loggedInName");
+  const roleElement = document.getElementById("loggedInRole");
+
+  if (!nameElement || !roleElement) return;
+
+  try {
+    const response = await fetch("php/current_user.php", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: {
+            "Accept": "application/json"
+        }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to load staff profile.");
+    }
+
+    const user = result.user;
+
+    nameElement.textContent = user.name || "Unknown Staff";
+    roleElement.textContent = user.role || "Staff";
+
+  } catch (error) {
+    console.error("Profile loading error:", error);
+
+    nameElement.textContent = "Not logged in";
+    roleElement.textContent = "Guest";
+  }
+}
+
 // ADMINISTRATION DROPDOWN
 const adminWrapper = document.getElementById(
     "adminDropdownWrapper"
@@ -627,3 +667,4 @@ if (mobileMenuBtn && navLinks) {
 
 // INITIALIZE ACTIVITY LOGS
 fetchActivities();
+loadLoggedInStaff();
