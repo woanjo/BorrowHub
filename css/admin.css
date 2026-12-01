@@ -484,6 +484,119 @@ a {
     color: var(--text);
 }
 
+/* DELETE STAFF MODAL */
+.delete-confirm-modal {
+    position: relative;
+    margin: 0 auto;
+    padding: 28px 28px 0;
+    background: #ffffff;
+    border-radius: 16px;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.delete-modal-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.delete-modal-icon {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #FDECEC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.delete-modal-heading-text {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.delete-modal-title {
+    margin: 0;
+    color: #252D29;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.delete-modal-subtitle {
+    margin: 0;
+    color: #8A8F8B;
+    font-size: 13px;
+}
+
+.delete-modal-message {
+    padding: 17px;
+    margin-bottom: 25px;
+    border: 1px solid #E8ECE9;
+    border-radius: 10px;
+    background: #FAFBFA;
+    color: #555D58;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: left;
+}
+
+.delete-modal-message strong {
+    color: #252D29;
+    font-weight: 700;
+}
+
+.delete-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin: 0 -3px;
+    padding: 1px 1px;
+    border-radius: 0 0 16px 16px;
+}
+
+.delete-cancel-btn,
+.delete-confirm-btn {
+    min-height: 40px;
+    padding: 0 15px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.delete-cancel-btn {
+    border: 1px solid #D9E1DB;
+    background: #ffffff;
+    color: #435148;
+}
+
+.delete-cancel-btn:hover {
+    background: #F7F9F7;
+}
+
+.delete-confirm-btn {
+    border: 1px solid #B42318;
+    background: #B42318;
+    color: #ffffff;
+}
+
+.delete-confirm-btn:hover {
+    background: #941B13;
+}
+
+.delete-confirm-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
 .filter-tabs {
     background: #e8f6ed;
     padding: 4px;
@@ -707,7 +820,6 @@ tbody tr:hover {
     border-radius: 17px;
     width: min(760px, 96vw);
     max-height: calc(100vh - 104px);
-    max-height: calc(100dvh - 104px);
     overflow: hidden;
     box-shadow: 0 20px 55px #102d1e40;
     padding: 15px 26px 18px;
@@ -1164,5 +1276,14 @@ tbody tr:hover {
 
     .restricted-heading {
         gap: 13px;
+    }
+
+    .delete-confirm-modal {
+        padding: 30px 20px 0;
+    }
+
+    .delete-modal-footer {
+        margin: 0 -20px;
+        padding: 15px 20px;
     }
 }

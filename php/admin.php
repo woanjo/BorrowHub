@@ -116,31 +116,24 @@ try {
         $firstname = requiredField(
             $data, 'firstname', 'First name'
         );
-
         $lastname = requiredField(
             $data, 'lastname', 'Last name'
         );
-
         $username = requiredField(
             $data, 'username', 'Username'
         );
-
         $email_address = requiredField(
             $data, 'email_address', 'Email address'
         );
-
         $contact_number = requiredField(
             $data, 'contact_number', 'Contact number'
         );
-
         $password = requiredField(
             $data, 'password', 'Password'
         );
-
         $confirmPassword = requiredField(
             $data, 'confirm_password', 'Confirm password'
         );
-
         $role = validateRole(
             requiredField($data, 'role', 'Role')
         );
@@ -170,10 +163,8 @@ try {
             throw new Exception('Unable to secure the password.');
         }
 
-        // Call PostgreSQL stored function.
         // Start transaction and identify the logged-in staff.
         $pdo->beginTransaction();
-
         setAuditActor($pdo);
 
         // Call PostgreSQL stored function.
@@ -322,7 +313,6 @@ try {
 
         // Call PostgreSQL stored function.
         $pdo->beginTransaction();
-
         setAuditActor($pdo);
 
         $stmt = $pdo->prepare(
@@ -364,11 +354,69 @@ try {
         );
     }
 
+    // DELETE STAFF
+    if ($action === 'delete') {
+
+        $staffId = filter_var(
+            $data['staff_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$staffId || $staffId <= 0) {
+            response(false, 'Invalid staff ID.', null, 422);
+        }
+
+        // Prevent deleting the currently logged-in account.
+        $currentStaffId = (int)($_SESSION['staff']['staff_id'] ?? 0);
+
+        if ($staffId === $currentStaffId) {
+            response(
+                false,
+                'You cannot delete your own logged-in account.',
+                null,
+                403
+            );
+        }
+
+        // Start transaction and identify the logged-in staff.
+        $pdo->beginTransaction();
+
+        setAuditActor($pdo);
+
+        // Call PostgreSQL stored function.
+        $stmt = $pdo->prepare(
+            'SELECT public.admin_delete_staff(:staff_id) AS deleted'
+        );
+
+        $stmt->execute([
+            ':staff_id' => $staffId
+        ]);
+
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$result || !$result['deleted']) {
+            throw new Exception('Unable to delete the staff account.');
+        }
+
+        $pdo->commit();
+
+        response(
+            true,
+            'Staff account permanently deleted.',
+            [
+                'staff_id' => $staffId
+            ]
+        );
+    }
+
     // INVALID ACTION
     response(false, 'Unknown API action.', null, 400);
 
 } catch (PDOException $e) {
 
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('Admin API database error: ' . $e->getMessage());
 
     response(
@@ -379,13 +427,8 @@ try {
     );
 
 } catch (Throwable $e) {
-
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('Admin API error: ' . $e->getMessage());
-
-    response(
-        false,
-        $e->getMessage(),
-        null,
-        500
-    );
 }

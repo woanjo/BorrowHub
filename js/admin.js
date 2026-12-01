@@ -236,6 +236,12 @@ function render() {
               <path d="M1.41667 11.3333H2.42604L9.35 4.40938L8.34062 3.4L1.41667 10.324V11.3333V11.3333M0 12.75V9.73958L9.35 0.407292C9.49167 0.277431 9.64809 0.177083 9.81927 0.10625C9.99045 0.0354167 10.1705 0 10.3594 0C10.5483 0 10.7313 0.0354167 10.9083 0.10625C11.0854 0.177083 11.2389 0.283333 11.3687 0.425L12.3427 1.41667C12.4844 1.54653 12.5877 1.7 12.6526 1.87708C12.7175 2.05417 12.75 2.23125 12.75 2.40833C12.75 2.59722 12.7175 2.77726 12.6526 2.94844C12.5877 3.11962 12.4844 3.27604 12.3427 3.41771L3.01042 12.75H0V12.75M11.3333 2.40833V2.40833L10.3417 1.41667V1.41667L11.3333 2.40833V2.40833M8.83646 3.91354L8.34062 3.4V3.4L9.35 4.40938V4.40938L8.83646 3.91354V3.91354" fill="#404944"/>
             </svg>
           </button>
+
+          <button type="button" onclick="deleteStaff('${s.id}')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="14" viewBox="0 0 16 18" fill="none">
+              <path d="M3 18C2.45 18 1.97917 17.8042 1.5875 17.4125C1.19583 17.0208 1 16.55 1 16V3H0V1H5V0H11V1H16V3H15V16C15 16.55 14.8042 17.0208 14.4125 17.4125C14.0208 17.8042 13.55 18 13 18H3ZM13 3H3V16H13V3ZM5 14H7V5H5V14ZM9 14H11V5H9V14Z" fill="#ff1616"/>
+            </svg>
+          </button>
         </div>
       </td>
     </tr>`).join("") || '<tr><td colspan="6" style="text-align:center;padding:30px">No staff accounts found.</td></tr>';
@@ -818,6 +824,108 @@ async function handleCreateStaffSubmit(e) {
     alert("Error creating staff: " + err.message);
   }
 }
+
+// Modal: Delete Staff
+let staffToDelete = null;
+
+window.deleteStaff = function(id) {
+  const selectedStaff = staff.find(s => s.id === String(id));
+
+  if (!selectedStaff) {
+    showToast("Staff account not found.");
+    return;
+  }
+
+  staffToDelete = selectedStaff.id;
+
+  openModal(`
+    <div class="delete-confirm-modal">
+      <div class="delete-modal-heading">
+        <div class="delete-modal-icon">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                width="15" height="17"
+                viewBox="0 0 16 18"
+                fill="none">
+                <path d="M3 18C2.45 18 1.97917 17.8042 1.5875 17.4125C1.19583 17.0208 1 16.55 1 16V3H0V1H5V0H11V1H16V3H15V16C15 16.55 14.8042 17.0208 14.4125 17.4125C14.0208 17.8042 13.55 18 13 18H3ZM13 3H3V16H13V3Z"
+                      fill="#B42318"/>
+            </svg>
+        </div>
+
+        <div class="delete-modal-heading-text">
+            <h2 class="delete-modal-title">Delete Staff Account</h2>
+
+            <p class="delete-modal-subtitle">
+                This action cannot be undone.
+            </p>
+        </div>
+    </div>
+
+      <div class="delete-modal-message">
+        Are you sure you want to permanently delete
+        <strong>${esc(selectedStaff.name)}</strong>?
+        <br><br>
+        All associated account information will be removed.
+      </div>
+
+      <div class="delete-modal-footer">
+        <button type="button"
+            class="delete-cancel-btn"
+            data-close>
+          Cancel
+        </button>
+
+        <button type="button"
+            class="delete-confirm-btn"
+            onclick="confirmDeleteStaff()">
+          <svg xmlns="http://www.w3.org/2000/svg"
+            width="14" height="15"
+            viewBox="0 0 16 18"
+            fill="none">
+          <path d="M3 18C2.45 18 1.97917 17.8042 1.5875 17.4125C1.19583 17.0208 1 16.55 1 16V3H0V1H5V0H11V1H16V3H15V16C15 16.55 14.8042 17.0208 14.4125 17.4125C14.0208 17.8042 13.55 18 13 18H3ZM13 3H3V16H13V3Z"
+                fill="white"/>
+          </svg>
+          Delete Staff
+        </button>
+      </div>
+    </div>
+  `);
+};
+
+// Permanently delete after confirmation
+window.confirmDeleteStaff = async function() {
+  if (!staffToDelete) return;
+
+  const deleteId = staffToDelete;
+  const deleteButton = document.querySelector(".delete-confirm-btn");
+
+  if (deleteButton) {
+    deleteButton.disabled = true;
+    deleteButton.textContent = "Deleting...";
+  }
+
+  try {
+    const result = await staffRequest("delete", "POST", {
+      staff_id: deleteId
+    });
+
+    if (result.success) {
+      staffToDelete = null;
+      closeModal();
+
+      await loadStaff();
+
+      showToast("Staff account permanently deleted.");
+    }
+  } catch (error) {
+    console.error("Delete staff error:", error);
+    alert("Unable to delete staff account: " + error.message);
+
+    if (deleteButton) {
+      deleteButton.disabled = false;
+      deleteButton.textContent = "Delete Staff";
+    }
+  }
+};
 
 // Hook up Add Staff button trigger
 document.addEventListener("click", (e) => {

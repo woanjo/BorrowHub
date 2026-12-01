@@ -225,28 +225,19 @@ function formatActivity(record, index) {
 
     return {
         id: record.audit_id,
-
         staff: staffName,
         role: role,
-
         initials: record.firstname
             ? getInitials(record.firstname, record.lastname)
             : "SY",
 
         avatar: getAvatar(index),
-
         activity: getActivityLabel(record.action),
-
         category: category,
-
         description: getDescription(record),
-
         date: formatDate(record.change_at),
-
         timestamp: new Date(record.change_at),
-
         recordId: record.record_id,
-
         tableName: record.table_name
     };
 }
@@ -296,7 +287,6 @@ async function fetchActivities() {
                 </td>
             </tr>
         `;
-
         emptyState.hidden = true;
         showingText.textContent = "Unable to retrieve activity logs.";
     }
@@ -377,9 +367,7 @@ function getFilteredActivities() {
             item.category === selectedCategory;
 
         const searchMatch = searchable.includes(query);
-
         const dateMatch = matchesDateRange(item, range);
-
         return categoryMatch && searchMatch && dateMatch;
     });
 }
@@ -401,11 +389,9 @@ function updateStatistics() {
     if (statValues[0]) {
         statValues[0].textContent = activities.length;
     }
-
     if (statValues[1]) {
         statValues[1].textContent = todayCount;
     }
-
     if (statValues[2]) {
         statValues[2].textContent = staffCount;
     }
@@ -418,7 +404,6 @@ function updateCategoryCounts() {
         const countElement = tab.querySelector("span");
 
         if (!countElement) return;
-
         const count = category === "All Activities"
             ? activities.length
             : activities.filter(item =>
@@ -434,13 +419,9 @@ function updatePagination(totalPages) {
     const pagination = document.querySelector(".pagination");
 
     if (!pagination) return;
-
     let pageButtons = pagination.querySelectorAll(".page-number");
-
     pageButtons.forEach(button => button.remove());
-
     const nextButton = document.getElementById("nextPage");
-
     for (let page = 1; page <= totalPages; page++) {
         const button = document.createElement("button");
 
@@ -456,10 +437,8 @@ function updatePagination(totalPages) {
             currentPage = page;
             renderRows();
         });
-
         pagination.insertBefore(button, nextButton);
     }
-
     prevPage.disabled = currentPage <= 1;
     nextPage.disabled = currentPage >= totalPages;
 }
@@ -467,18 +446,15 @@ function updatePagination(totalPages) {
 // DISPLAY ACTIVITY ROWS
 function renderRows() {
     const filtered = getFilteredActivities();
-
     const totalPages = Math.max(
         1,
         Math.ceil(filtered.length / pageSize)
     );
-
     if (currentPage > totalPages) {
         currentPage = totalPages;
     }
 
     const start = (currentPage - 1) * pageSize;
-
     const visible = filtered.slice(
         start,
         start + pageSize
@@ -527,12 +503,10 @@ function renderRows() {
     start + visible.length,
     filtered.length
 );
-
     showingText.innerHTML = `
         Showing <strong>${shownSoFar}</strong>
         of <strong>${filtered.length}</strong> activities
     `;
-
     updatePagination(totalPages);
 }
 
@@ -544,11 +518,8 @@ tabs.forEach(tab => {
         );
 
         tab.classList.add("active");
-
         selectedCategory = tab.dataset.category;
-
         currentPage = 1;
-
         renderRows();
     });
 });
@@ -607,13 +578,11 @@ async function loadLoggedInStaff() {
     }
 
     const user = result.user;
-
     nameElement.textContent = user.name || "Unknown Staff";
     roleElement.textContent = user.role || "Staff";
 
   } catch (error) {
     console.error("Profile loading error:", error);
-
     nameElement.textContent = "Not logged in";
     roleElement.textContent = "Guest";
   }
@@ -633,7 +602,6 @@ if (adminWrapper && adminBtn) {
         event.stopPropagation();
 
         const isOpen = adminWrapper.classList.toggle("open");
-
         adminBtn.setAttribute(
             "aria-expanded",
             String(isOpen)
