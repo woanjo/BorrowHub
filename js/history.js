@@ -39,6 +39,19 @@
     });
   }
 
+  function parseJsonResponse(response) {
+    return response.text().then(body => {
+      if (!body.trim()) {
+        throw new Error('The History API returned an empty response (HTTP ' + response.status + '). Check the PHP server logs.');
+      }
+      try {
+        return JSON.parse(body);
+      } catch (error) {
+        throw new Error('The History API returned invalid JSON (HTTP ' + response.status + '). Check the PHP server logs.');
+      }
+    });
+  }
+
   function getMonthKey(record) {
     const match = String(record.returnedAt || '').match(/^(\d{4})-(\d{2})/);
     return match ? match[1] + '-' + match[2] : '';
@@ -77,8 +90,12 @@
       borrowingId: Number(record.borrowingId),
       borrowingReference: record.borrowingReference || 'Borrowing #' + record.id,
       name: record.name || 'Unknown borrower',
-      contact: (purok ? purok + ' • ' : '') + (record.contactNumber || 'Not provided'),
+      memberCode: record.memberCode || '',
+      contact: record.contactNumber || 'Not provided',
+      email: record.email || '',
       purok: purok,
+      address: record.address || '',
+      memberStatus: record.memberStatus || '',
       equipment: record.equipment || 'No equipment recorded',
       equipmentRows: Array.isArray(record.equipmentRows) ? record.equipmentRows : [],
       borrowedAt: record.borrowedAt,
@@ -91,7 +108,7 @@
   function getFilteredRecords() {
     return records.filter(record => {
       const late = isLate(record);
-      const searchText = [record.name, record.contact, record.equipment, record.borrowingReference].join(' ').toLowerCase();
+      const searchText = [record.name, record.memberCode, record.contact, record.email, record.address, record.purok, record.equipment, record.borrowingReference].join(' ').toLowerCase();
       const statusMatches = state.status === 'All'
         || (state.status === 'Returned' && !late)
         || (state.status === 'Returned Late' && late);
@@ -119,7 +136,7 @@
       const late = isLate(record);
       return `
         <tr>
-          <td><div class="td-borrower-name">${escapeHTML(record.name)}</div><div class="td-borrower-sub">- ${escapeHTML(record.purok || '')}</div></td>
+          <td><div class="td-borrower-name">${escapeHTML(record.name)}</div><div class="td-borrower-sub">${escapeHTML(record.memberCode || record.purok || '')}</div></td>
           <td class="td-equipment">${escapeHTML(record.equipment)}</td>
           <td class="td-date">${escapeHTML(formatDate(record.borrowedAt))}</td>
           <td class="td-date">${escapeHTML(formatDate(record.dueAt))}</td>
@@ -144,7 +161,7 @@
       credentials: 'same-origin',
       headers: { Accept: 'application/json' }
     })
-      .then(response => response.json().then(data => {
+      .then(response => parseJsonResponse(response).then(data => {
         if (!response.ok || !data.success || !Array.isArray(data.records)) {
           throw new Error(data.message || 'Unable to load borrowing history.');
         }
@@ -165,7 +182,11 @@
     if (!record) return;
     document.getElementById('historyModalReference').textContent = record.borrowingReference + ' • ' + (isLate(record) ? 'Returned Late' : 'Returned');
     document.getElementById('historyDetailName').textContent = record.name;
+    document.getElementById('historyDetailMemberCode').textContent = record.memberCode || 'Not recorded';
     document.getElementById('historyDetailContact').textContent = record.contact;
+    document.getElementById('historyDetailEmail').textContent = record.email || 'Not recorded';
+    document.getElementById('historyDetailAddress').textContent = [record.address, record.purok].filter(Boolean).join(', ') || 'Not recorded';
+    document.getElementById('historyDetailMemberStatus').textContent = record.memberStatus || 'Not recorded';
     document.getElementById('historyDetailBorrowed').textContent = formatDateTime(record.borrowedAt);
     document.getElementById('historyDetailExpected').textContent = formatDateTime(record.dueAt);
     document.getElementById('historyDetailActual').textContent = formatDateTime(record.returnedAt);
@@ -255,7 +276,41 @@
   const adminDropdownButton = document.getElementById('adminDropdownBtn');
   const restrictedOverlay = document.getElementById('restrictedOverlay');
   const closeRestricted = document.getElementById('closeRestricted');
-  const isAdmin = (document.body.dataset.role || '').trim().toLowerCase() === 'admin';
+  let isAdmin = false;
+  if (adminDropdownButton) adminDropdownButton.disabled = true;
+
+  async function loadLoggedInStaff() {
+    const nameElement = document.getElementById('loggedInName');
+    const roleElement = document.getElementById('loggedInRole');
+
+    try {
+      const response = await fetch('php/current_user.php', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to load staff profile.');
+      }
+
+      const user = result.user;
+      const role = (user.role || '').trim();
+      nameElement.textContent = user.name || 'Unknown Staff';
+      roleElement.textContent = role || 'Staff';
+      document.body.dataset.role = role.toLowerCase();
+      isAdmin = role.toLowerCase() === 'admin';
+    } catch (error) {
+      console.error('Profile loading error:', error);
+      nameElement.textContent = 'Not logged in';
+      roleElement.textContent = 'Guest';
+      document.body.dataset.role = '';
+      isAdmin = false;
+    } finally {
+      if (adminDropdownButton) adminDropdownButton.disabled = false;
+    }
+  }
 
   function hideRestrictedModal() {
     if (restrictedOverlay) restrictedOverlay.classList.add('hidden');
@@ -294,6 +349,7 @@
     });
   }
 
+  loadLoggedInStaff();
   loadRecords().catch(error => {
     console.error(error);
     document.getElementById('historyEmpty').textContent = error.message;

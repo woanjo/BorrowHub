@@ -54,7 +54,7 @@
     const query = state.search;
     return records.filter(function (record) {
       const statusMatches = state.status === 'All' || record.status === state.status;
-      const searchText = [record.name, record.contact, record.equipment, record.items, record.status].join(' ').toLowerCase();
+      const searchText = [record.name, record.memberCode, record.contact, record.email, record.address, record.purok, record.equipment, record.items, record.status].join(' ').toLowerCase();
       return statusMatches && searchText.includes(query);
     });
   }
@@ -160,11 +160,14 @@
       id: Number(record.id),
       borrowingId: Number(record.borrowingId),
       borrowingReference: record.borrowingReference,
+      memberCode: record.memberCode || '',
       name: record.name || 'Unknown borrower',
       contact: purok ? purok + ' • ' + phone : phone,
       contactNumber: phone,
+      email: record.email || '',
       purok: purok,
       address: record.address || '',
+      memberStatus: record.memberStatus || '',
       equipment: record.equipment || 'No equipment recorded',
       items: record.items || '',
       borrowedAt: record.borrowedAt,
@@ -306,6 +309,8 @@
     document.getElementById('processResidence').textContent = record.address || 'Address not recorded';
     document.getElementById('processContact').textContent = record.contactNumber;
     document.getElementById('processContactPurok').textContent = record.purok || 'Purok not recorded';
+    document.getElementById('processMemberCode').textContent = record.memberCode || 'Member ID not recorded';
+    document.getElementById('processEmail').textContent = record.email || 'Email not recorded';
     document.getElementById('processDeadline').textContent = record.dueDate;
     document.getElementById('processDueTime').textContent = record.dueTime.replace(/\s*\((Today|Overdue)\)/, '') + ' (Cut-off)';
     document.getElementById('turnoverTime').value = getLocalDateTimeValue(now);
@@ -351,6 +356,11 @@
     document.getElementById('returnReference').textContent = getReturnReference(record);
     document.getElementById('borrowingReference').textContent = getBorrowingReference(record);
     document.getElementById('detailsBorrowerName').textContent = record.name;
+    document.getElementById('detailsMemberCode').textContent = record.memberCode || 'Not recorded';
+    document.getElementById('detailsContact').textContent = record.contactNumber || 'Not recorded';
+    document.getElementById('detailsEmail').textContent = record.email || 'Not recorded';
+    document.getElementById('detailsAddress').textContent = [record.address, record.purok].filter(Boolean).join(', ') || 'Not recorded';
+    document.getElementById('detailsMemberStatus').textContent = record.memberStatus || 'Not recorded';
     document.getElementById('detailsBorrowedAt').textContent = getBorrowedAt(record);
     document.getElementById('detailsDeadline').textContent = record.dueDate + ' • ' + record.dueTime.replace(/\s*\((Today|Overdue)\)/, '');
     document.getElementById('detailsTurnoverAt').textContent = record.returnedAt ? formatTurnover(record.returnedAt) : 'Not recorded';
@@ -570,13 +580,41 @@ const adminBtn = document.getElementById('adminDropdownBtn');
 const restrictedOverlay = document.getElementById('restrictedOverlay');
 const closeRestricted = document.getElementById('closeRestricted');
 
-// Get the authenticated account role from the HTML body
-const accountRole = (
-    document.body.dataset.role || ''
-).trim().toLowerCase();
+let isAdmin = false;
+if (adminBtn) adminBtn.disabled = true;
 
-// Check whether the account is an administrator
-const isAdmin = accountRole === 'admin';
+async function loadLoggedInStaff() {
+  const nameElement = document.getElementById('loggedInName');
+  const roleElement = document.getElementById('loggedInRole');
+
+  try {
+    const response = await fetch('php/current_user.php', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    });
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Unable to load staff profile.');
+    }
+
+    const user = result.user;
+    const role = (user.role || '').trim();
+    nameElement.textContent = user.name || 'Unknown Staff';
+    roleElement.textContent = role || 'Staff';
+    document.body.dataset.role = role.toLowerCase();
+    isAdmin = role.toLowerCase() === 'admin';
+  } catch (error) {
+    console.error('Profile loading error:', error);
+    nameElement.textContent = 'Not logged in';
+    roleElement.textContent = 'Guest';
+    document.body.dataset.role = '';
+    isAdmin = false;
+  } finally {
+    if (adminBtn) adminBtn.disabled = false;
+  }
+}
 
 // Display the restriction modal
 function showRestrictedModal() {
@@ -630,6 +668,8 @@ if (restrictedOverlay) {
         }
     });
 }
+
+loadLoggedInStaff();
 
 // Close Administration dropdown when clicking outside
 document.addEventListener('click', (e) => {

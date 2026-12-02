@@ -62,7 +62,7 @@
           <div class="user-avatar" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
-          <div class="user-info"><span class="user-name">Solana Rodrigo</span><span class="user-role">Staff</span></div>
+          <div class="user-info"><span class="user-name" id="loggedInName">Loading...</span><span class="user-role" id="loggedInRole">Loading...</span></div>
           <button type="button" class="logout-btn" id="logoutBtn" title="Sign Out" aria-label="Sign Out">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           </button>
@@ -170,8 +170,9 @@
               <span class="turnover-status" id="processTurnoverStatus">On-Time Check-In</span>
             </div>
             <div class="process-registry-grid">
-              <div><span class="info-label">Full Name</span><strong id="processBorrowerName"></strong><small id="processResidence"></small></div>
-              <div><span class="info-label">Contact &amp; Residence</span><strong id="processContact"></strong><small id="processContactPurok"></small></div>
+              <div><span class="info-label">Full Name</span><strong id="processBorrowerName"></strong><small id="processMemberCode"></small></div>
+              <div><span class="info-label">Contact Number</span><strong id="processContact"></strong><small id="processEmail"></small></div>
+              <div><span class="info-label">Home Address</span><strong id="processResidence"></strong><small id="processContactPurok"></small></div>
               <div><span class="info-label">Due Date</span><strong id="processDeadline"></strong><small id="processDueTime"></small></div>
               <label><span class="info-label">Actual Custody Handover</span><input id="turnoverTime" class="return-input" type="datetime-local" required /><small>Desk verification time</small></label>
             </div>
@@ -223,6 +224,11 @@
             </div>
             <div class="return-info-grid">
               <div><span class="info-label">Full Name</span><strong id="detailsBorrowerName"></strong></div>
+              <div><span class="info-label">Member ID</span><strong id="detailsMemberCode"></strong></div>
+              <div><span class="info-label">Contact Number</span><strong id="detailsContact"></strong></div>
+              <div><span class="info-label">Email</span><strong id="detailsEmail"></strong></div>
+              <div><span class="info-label">Home Address</span><strong id="detailsAddress"></strong></div>
+              <div><span class="info-label">Member Standing</span><strong id="detailsMemberStatus"></strong></div>
               <div><span class="info-label">Date &amp; Time Borrowed</span><strong id="detailsBorrowedAt"></strong></div>
               <div><span class="info-label">Scheduled Deadline</span><strong id="detailsDeadline"></strong></div>
               <div><span class="info-label">Actual Turnover Date &amp; Time</span><strong id="detailsTurnoverAt"></strong></div>
