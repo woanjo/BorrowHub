@@ -5,7 +5,7 @@ date_default_timezone_set('Asia/Manila');
 require_once __DIR__ . '/db.php';
 
 try {
-    // 1. Fetch all equipment rows via your stored function
+    // 1. Fetch all equipment rows via stored function
     $equipStmt = $pdo->query("
         SELECT
             equipment_id,
