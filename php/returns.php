@@ -24,6 +24,37 @@ function respond($success, $message, $data = [], $statusCode = 200)
     exit;
 }
 
+function setAuditActor(PDO $pdo): void
+{
+    $staffId = $_SESSION['staff']['staff_id'] ?? '';
+
+    $stmt = $pdo->prepare(
+        "SELECT set_config('app.changed_by', :staff_id, true)"
+    );
+
+    $stmt->execute([
+        ':staff_id' => (string)$staffId
+    ]);
+}
+
+function requireAdmin(): void
+{
+    $role = strtolower(trim((string) (
+        $_SESSION['staff']['role']
+        ?? $_SESSION['role']
+        ?? ''
+    )));
+
+    if ($role !== 'admin') {
+        respond(
+            false,
+            'Access restricted. Only an admin can delete a borrowing record.',
+            [],
+            403
+        );
+    }
+}
+
 $action = $_GET['action'] ?? '';
 
 try {
@@ -87,6 +118,7 @@ try {
                     'borrowedAt' => $row['borrowdate'],
                     'dueAt' => $row['duedate'],
                     'returnedAt' => $row['returndate'],
+                    'transactionStatus' => trim((string) $row['status']),
                     'status' => $returned ? 'Returned' : 'Pending',
                     'equipmentRows' => []
                 ];
@@ -103,7 +135,15 @@ try {
                 $itemData = [];
             }
             $quantity = null;
-            foreach (['quantity', 'qty', 'borrowed_quantity', 'item_quantity'] as $quantityKey) {
+            foreach ([
+                'quantity',
+                'qty',
+                'borrowed_quantity',
+                'item_quantity',
+                'quantity_borrowed',
+                'borrowed_qty',
+                'qty_borrowed'
+            ] as $quantityKey) {
                 if (isset($itemData[$quantityKey]) && is_numeric($itemData[$quantityKey])) {
                     $quantity = (int) $itemData[$quantityKey];
                     break;
@@ -181,6 +221,74 @@ try {
 
         respond(true, 'Return date and status saved.', [
             'inspectionDetailsSaved' => false
+        ]);
+    }
+
+    if ($action === 'delete' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        requireAdmin();
+
+        $data = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($data)) {
+            respond(false, 'Invalid request data.', [], 422);
+        }
+
+        $borrowingId = filter_var(
+            $data['borrowing_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$borrowingId || $borrowingId < 1) {
+            respond(false, 'Invalid borrowing ID.', [], 422);
+        }
+
+        $pdo->beginTransaction();
+        setAuditActor($pdo);
+
+        // Read the borrower first so their standing can be refreshed after
+        // the record is removed.
+        $stmt = $pdo->prepare("
+            SELECT borrower_id
+            FROM public.borrowing
+            WHERE borrowing_id = :borrowing_id
+            FOR UPDATE
+        ");
+        $stmt->execute([':borrowing_id' => $borrowingId]);
+        $borrowerId = $stmt->fetchColumn();
+
+        if ($borrowerId === false) {
+            $pdo->rollBack();
+            respond(false, 'Borrowing record not found.', [], 404);
+        }
+
+        // Remove dependent equipment rows before the borrowing record.
+        $stmt = $pdo->prepare("
+            DELETE FROM public.borrowing_item
+            WHERE borrowing_id = :borrowing_id
+        ");
+        $stmt->execute([':borrowing_id' => $borrowingId]);
+
+        $stmt = $pdo->prepare("
+            DELETE FROM public.borrowing
+            WHERE borrowing_id = :borrowing_id
+            RETURNING borrowing_id
+        ");
+        $stmt->execute([':borrowing_id' => $borrowingId]);
+
+        if (!$stmt->fetchColumn()) {
+            $pdo->rollBack();
+            respond(false, 'Borrowing record not found.', [], 404);
+        }
+
+        // Recalculate the borrower's standing now that the record is gone.
+        $stmt = $pdo->prepare(
+            'SELECT public.fn_update_borrower_status(:borrower_id)'
+        );
+        $stmt->execute([':borrower_id' => (int)$borrowerId]);
+
+        $pdo->commit();
+
+        respond(true, 'Borrowing record deleted successfully.', [
+            'borrowing_id' => $borrowingId
         ]);
     }
 

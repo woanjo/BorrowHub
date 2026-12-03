@@ -39,21 +39,36 @@
     });
   }
 
-  function parseJsonResponse(response) {
-    return response.text().then(body => {
-      if (!body.trim()) {
-        throw new Error('The History API returned an empty response (HTTP ' + response.status + '). Check the PHP server logs.');
-      }
-      try {
-        return JSON.parse(body);
-      } catch (error) {
-        throw new Error('The History API returned invalid JSON (HTTP ' + response.status + '). Check the PHP server logs.');
-      }
+  async function parseJsonResponse(response, requestName) {
+    const body = await response.text();
+    if (!body.trim()) {
+      throw new Error(requestName + ' returned an empty response (HTTP ' + response.status + '). Check the PHP/server logs.');
+    }
+
+    try {
+      return JSON.parse(body);
+    } catch (error) {
+      throw new Error(requestName + ' returned invalid JSON (HTTP ' + response.status + '). Check the PHP/server logs.');
+    }
+  }
+
+  function populateMonthOptions() {
+    const months = Array.from(new Set(records.map(getMonthKey).filter(Boolean))).sort().reverse();
+    monthSelect.replaceChildren(new Option('All Date Ranges', 'All'));
+    months.forEach(month => {
+      const [year, monthNumber] = month.split('-').map(Number);
+      const label = new Date(year, monthNumber - 1, 1).toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric'
+      });
+      monthSelect.add(new Option(label, month));
     });
+    monthSelect.value = 'All';
+    state.month = 'All';
   }
 
   function getMonthKey(record) {
-    const match = String(record.returnedAt || '').match(/^(\d{4})-(\d{2})/);
+    const match = String(record.returnedAt || record.borrowedAt || '').match(/^(\d{4})-(\d{2})/);
     return match ? match[1] + '-' + match[2] : '';
   }
 
@@ -83,6 +98,25 @@
       new Date(String(record.dueAt).replace(' ', 'T'));
   }
 
+  function getTransactionStatus(record) {
+    const sourceStatus = String(record.transactionStatus || record.status || '').trim();
+    const normalizedStatus = sourceStatus.toLowerCase();
+
+    if (record.returnedAt || normalizedStatus === 'returned') {
+      return isLate(record) ? 'Returned Late' : 'Returned';
+    }
+    if (normalizedStatus === 'reserved') return 'Reserved';
+
+    const dueAt = record.dueAt ? new Date(String(record.dueAt).replace(' ', 'T')) : null;
+    if (dueAt && !Number.isNaN(dueAt.getTime())) {
+      const now = new Date();
+      if (dueAt.getTime() <= now.getTime()) return 'Overdue';
+      if (dueAt.toDateString() === now.toDateString()) return 'Due Today';
+    }
+
+    return normalizedStatus === 'pending' || !sourceStatus ? 'Borrowed' : sourceStatus;
+  }
+
   function normalizeRecord(record) {
     const purok = record.purok || '';
     return {
@@ -101,19 +135,15 @@
       borrowedAt: record.borrowedAt,
       dueAt: record.dueAt,
       returnedAt: record.returnedAt,
-      status: record.status
+      status: getTransactionStatus(record)
     };
   }
 
   function getFilteredRecords() {
     return records.filter(record => {
-      const late = isLate(record);
       const searchText = [record.name, record.memberCode, record.contact, record.email, record.address, record.purok, record.equipment, record.borrowingReference].join(' ').toLowerCase();
-      const statusMatches = state.status === 'All'
-        || (state.status === 'Returned' && !late)
-        || (state.status === 'Returned Late' && late);
+      const statusMatches = state.status === 'All' || record.status === state.status;
       return searchText.includes(state.search)
-        && record.status === 'Returned'
         && (state.month === 'All' || getMonthKey(record) === state.month)
         && statusMatches;
     });
@@ -121,7 +151,17 @@
 
   function renderCounts() {
     document.getElementById('totalTransactionCount').textContent = String(records.length);
-    document.getElementById('completedReturnCount').textContent = String(records.filter(record => record.status === 'Returned').length);
+    document.getElementById('completedReturnCount').textContent = String(records.filter(record => (
+      record.status === 'Returned' || record.status === 'Returned Late'
+    )).length);
+  }
+
+  function getStatusClass(status) {
+    if (status === 'Returned Late') return 'history-late';
+    if (status === 'Overdue') return 'overdue';
+    if (status === 'Due Today') return 'history-due-today';
+    if (status === 'Reserved') return 'history-reserved';
+    return 'green';
   }
 
   function renderRows(page) {
@@ -133,20 +173,28 @@
     const visible = filtered.slice(start, start + state.pageSize);
 
     tableBody.innerHTML = visible.map(record => {
-      const late = isLate(record);
       return `
         <tr>
           <td><div class="td-borrower-name">${escapeHTML(record.name)}</div><div class="td-borrower-sub">${escapeHTML(record.memberCode || record.purok || '')}</div></td>
           <td class="td-equipment">${escapeHTML(record.equipment)}</td>
           <td class="td-date">${escapeHTML(formatDate(record.borrowedAt))}</td>
           <td class="td-date">${escapeHTML(formatDate(record.dueAt))}</td>
-          <td class="td-due-date ${late ? 'bold-red' : ''}">${escapeHTML(formatDate(record.returnedAt))}</td>
-          <td><span class="status-badge ${late ? 'history-late' : 'green'}"><span class="status-dot"></span>${escapeHTML(late ? 'Returned Late' : 'Returned')}</span></td>
-          <td class="history-action-cell"><button type="button" class="history-view-btn" data-history-id="${record.borrowingId}">View<br>Details</button></td>
+          <td class="td-due-date ${record.status === 'Overdue' || record.status === 'Returned Late' ? 'bold-red' : ''}">${escapeHTML(formatDate(record.returnedAt))}</td>
+          <td><span class="status-badge ${getStatusClass(record.status)}"><span class="status-dot"></span>${escapeHTML(record.status)}</span></td>
+          <td class="history-action-cell"><div class="history-action-group"><button type="button" class="history-view-btn" data-history-id="${record.borrowingId}">View<br>Details</button><button type="button" class="history-delete-btn admin-only-action" data-delete-history-id="${record.borrowingId}" aria-label="Delete history record" title="Delete record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div></td>
         </tr>`;
     }).join('');
 
-    document.getElementById('historyEmpty').classList.toggle('visible', !visible.length);
+    const emptyState = document.getElementById('historyEmpty');
+    emptyState.classList.toggle('visible', !visible.length);
+    if (!visible.length) {
+      const hasFilters = state.search !== '' || state.month !== 'All' || state.status !== 'All';
+      emptyState.textContent = records.length === 0
+        ? 'No borrowing transactions are saved yet.'
+        : hasFilters
+          ? 'No transactions match your search or filter.'
+          : 'No borrowing transactions match the current view.';
+    }
     document.getElementById('historyPaginationSummary').textContent = filtered.length
       ? 'Showing ' + (start + 1) + ' - ' + Math.min(start + state.pageSize, filtered.length) + ' of ' + filtered.length + ' records'
       : 'Showing 0 records';
@@ -158,10 +206,11 @@
   function loadRecords() {
     return fetch('php/returns.php?action=get', {
       method: 'GET',
+      cache: 'no-store',
       credentials: 'same-origin',
       headers: { Accept: 'application/json' }
     })
-      .then(response => parseJsonResponse(response).then(data => {
+      .then(response => parseJsonResponse(response, 'History API').then(data => {
         if (!response.ok || !data.success || !Array.isArray(data.records)) {
           throw new Error(data.message || 'Unable to load borrowing history.');
         }
@@ -169,6 +218,7 @@
       }))
       .then(data => {
         records = data.map(normalizeRecord);
+        populateMonthOptions();
         renderRows(1);
       });
   }
@@ -180,7 +230,7 @@
   function openDetails(id) {
     const record = findRecord(id);
     if (!record) return;
-    document.getElementById('historyModalReference').textContent = record.borrowingReference + ' • ' + (isLate(record) ? 'Returned Late' : 'Returned');
+    document.getElementById('historyModalReference').textContent = record.borrowingReference + ' • ' + record.status;
     document.getElementById('historyDetailName').textContent = record.name;
     document.getElementById('historyDetailMemberCode').textContent = record.memberCode || 'Not recorded';
     document.getElementById('historyDetailContact').textContent = record.contact;
@@ -190,9 +240,13 @@
     document.getElementById('historyDetailBorrowed').textContent = formatDateTime(record.borrowedAt);
     document.getElementById('historyDetailExpected').textContent = formatDateTime(record.dueAt);
     document.getElementById('historyDetailActual').textContent = formatDateTime(record.returnedAt);
-    document.getElementById('historyDetailCondition').textContent = 'Not stored in the current database schema.';
+    document.getElementById('historyDetailCondition').textContent = record.returnedAt
+      ? 'Not stored in the current database schema.'
+      : 'Pending return inspection.';
     document.getElementById('historyDetailStaff').textContent = 'Not recorded';
-    document.getElementById('historyDetailNotes').textContent = 'Inspection remarks are not stored in the current database schema.';
+    document.getElementById('historyDetailNotes').textContent = record.returnedAt
+      ? 'Inspection remarks are not stored in the current database schema.'
+      : 'Return inspection has not been completed.';
 
     const items = record.equipmentRows;
     document.getElementById('historyDetailItems').innerHTML = items.map(item => `
@@ -212,6 +266,24 @@
   }
 
   tableBody.addEventListener('click', event => {
+    const deleteButton = event.target.closest('[data-delete-history-id]');
+    if (deleteButton) {
+      const record = findRecord(deleteButton.dataset.deleteHistoryId);
+      if (!record) return;
+      window.confirmBorrowingDelete({
+        borrowingId: record.borrowingId,
+        reference: record.borrowingReference + ' — ' + record.name,
+        onDeleted: function () {
+          loadRecords().catch(function (error) {
+            console.error(error);
+            document.getElementById('historyEmpty').textContent = error.message;
+            document.getElementById('historyEmpty').classList.add('visible');
+          });
+        }
+      });
+      return;
+    }
+
     const button = event.target.closest('[data-history-id]');
     if (button) openDetails(button.dataset.historyId);
   });
@@ -289,7 +361,7 @@
         credentials: 'same-origin',
         headers: { Accept: 'application/json' }
       });
-      const result = await response.json();
+      const result = await parseJsonResponse(response, 'Staff profile API');
 
       if (!response.ok || !result.success) {
         throw new Error(result.message || 'Unable to load staff profile.');

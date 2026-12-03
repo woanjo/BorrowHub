@@ -367,6 +367,37 @@ a {
   background: var(--forest);
 }
 
+.return-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.delete-record-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #f0cbc8;
+  border-radius: 4px;
+  background: #fff5f4;
+  color: #b3261e;
+  transition: background .15s ease, color .15s ease, transform .15s ease;
+}
+
+.delete-record-btn:hover {
+  transform: translateY(-1px);
+  background: #fde2df;
+  color: #8f1d17;
+}
+
+.delete-record-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
 .empty-state {
   padding: 28px 12px;
   color: var(--muted);

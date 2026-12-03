@@ -85,12 +85,20 @@
         '<td><div class="equipment-name">' + escapeHTML(record.equipment) + '</div><span class="equipment-sub">' + escapeHTML(record.items) + '</span></td>' +
         '<td><div class="due-date ' + dueClass + '">' + escapeHTML(record.dueDate) + '<span class="due-time">' + escapeHTML(record.dueTime) + '</span></div></td>' +
         '<td><span class="status-badge ' + statusClass(record.status) + '">' + escapeHTML(record.status) + '</span></td>' +
-        '<td class="action-cell"><button type="button" class="action-btn ' + (record.status === 'Overdue' ? 'view' : record.status === 'Returned' ? 'returned-button' : '') + '" data-action="' + actionType + '" data-id="' + record.id + '"' + (actionType === 'process' && quantityUnavailable ? ' disabled title="Borrowed quantities are missing from the database record."' : '') + '>' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + actionLabel + '</button></td>' +
+        '<td class="action-cell"><div class="return-row-actions"><button type="button" class="action-btn ' + (record.status === 'Overdue' ? 'view' : record.status === 'Returned' ? 'returned-button' : '') + '" data-action="' + actionType + '" data-id="' + record.id + '"' + (actionType === 'process' && quantityUnavailable ? ' disabled title="Borrowed quantities are missing from the database record."' : '') + '>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + actionLabel + '</button>' +
+        '<button type="button" class="delete-record-btn admin-only-action" data-delete-id="' + record.borrowingId + '" aria-label="Delete borrowing record" title="Delete record">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div></td>' +
         '</tr>';
     }).join('');
 
-    document.getElementById('emptyState').hidden = visible.length > 0;
+    const emptyState = document.getElementById('emptyState');
+    emptyState.hidden = visible.length > 0;
+    if (!visible.length) {
+      emptyState.textContent = records.length
+        ? 'No returns match your search or filter.'
+        : 'No borrowing transactions are saved yet. This list populates after a borrowing is recorded.';
+    }
     const shownStart = filtered.length ? start + 1 : 0;
     const shownEnd = Math.min(start + state.pageSize, filtered.length);
     document.getElementById('paginationSummary').textContent = 'Showing ' + shownStart + ' to ' + shownEnd + ' of ' + filtered.length + ' records';
@@ -113,6 +121,19 @@
     window.setTimeout(function () {
       toast.remove();
     }, 2800);
+  }
+
+  async function parseJsonResponse(response, requestName) {
+    const body = await response.text();
+    if (!body.trim()) {
+      throw new Error(requestName + ' returned an empty response (HTTP ' + response.status + '). Check the PHP/server logs.');
+    }
+
+    try {
+      return JSON.parse(body);
+    } catch (error) {
+      throw new Error(requestName + ' returned invalid JSON (HTTP ' + response.status + '). Check the PHP/server logs.');
+    }
   }
 
   function formatDate(value) {
@@ -183,10 +204,11 @@
   async function loadRecords() {
     const response = await fetch('php/returns.php?action=get', {
       method: 'GET',
+      cache: 'no-store',
       credentials: 'same-origin',
       headers: { Accept: 'application/json' }
     });
-    const data = await response.json();
+    const data = await parseJsonResponse(response, 'Returns API');
     if (!response.ok || !data.success || !Array.isArray(data.records)) {
       throw new Error(data.message || 'Unable to load borrowing records.');
     }
@@ -435,6 +457,25 @@
   }
 
   tbody.addEventListener('click', function (event) {
+    const deleteButton = event.target.closest('button[data-delete-id]');
+    if (deleteButton) {
+      const deleteRecord = records.find(function (item) {
+        return item.borrowingId === Number(deleteButton.dataset.deleteId);
+      });
+      if (!deleteRecord) return;
+      window.confirmBorrowingDelete({
+        borrowingId: deleteRecord.borrowingId,
+        reference: deleteRecord.borrowingReference + ' — ' + deleteRecord.name,
+        onDeleted: function () {
+          loadRecords().catch(function (error) {
+            console.error(error);
+            showToast(error.message);
+          });
+        }
+      });
+      return;
+    }
+
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const record = records.find(function (item) { return item.id === Number(button.dataset.id); });
@@ -532,13 +573,12 @@
         return_date: turnoverValue
       })
     })
-      .then(function (response) {
-        return response.json().then(function (data) {
-          if (!response.ok || !data.success) {
-            throw new Error(data.message || 'Unable to save the return.');
-          }
-          return data;
-        });
+      .then(async function (response) {
+        const data = await parseJsonResponse(response, 'Return request');
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || 'Unable to save the return.');
+        }
+        return data;
       })
       .then(async function () {
         closeModal();
@@ -593,7 +633,7 @@ async function loadLoggedInStaff() {
       credentials: 'same-origin',
       headers: { Accept: 'application/json' }
     });
-    const result = await response.json();
+    const result = await parseJsonResponse(response, 'Staff profile API');
 
     if (!response.ok || !result.success) {
       throw new Error(result.message || 'Unable to load staff profile.');
@@ -705,6 +745,7 @@ document.addEventListener('click', (e) => {
   renderRows();
   loadRecords().catch(function (error) {
     console.error(error);
+    renderCounts();
     document.getElementById('emptyState').textContent = error.message;
     document.getElementById('emptyState').hidden = false;
     showToast(error.message);

@@ -84,7 +84,7 @@
     <section class="kpi-grid return-summary-grid" aria-label="Return summary">
       <article class="kpi-card return-kpi-card">
         <div class="kpi-top">
-          <div><div class="kpi-label uppercase-label">Pending Returns</div><div class="kpi-value" id="pendingCount">14</div></div>
+          <div><div class="kpi-label uppercase-label">Pending Returns</div><div class="kpi-value" id="pendingCount">0</div></div>
           <div class="kpi-icon-box green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9zm3 8v5m-2-2 2 2 2-2"/></svg></div>
         </div>
         <div class="kpi-divider"></div>
@@ -92,7 +92,7 @@
       </article>
       <article class="kpi-card return-kpi-card">
         <div class="kpi-top">
-          <div><div class="kpi-label uppercase-label due-label">Due Today</div><div class="kpi-value due-value" id="dueCount">5</div></div>
+          <div><div class="kpi-label uppercase-label due-label">Due Today</div><div class="kpi-value due-value" id="dueCount">0</div></div>
           <div class="kpi-icon-box yellow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 3v4m-2-2 2 2 2-2"/></svg></div>
         </div>
         <div class="kpi-divider"></div>
@@ -100,7 +100,7 @@
       </article>
       <article class="kpi-card return-kpi-card">
         <div class="kpi-top">
-          <div><div class="kpi-label uppercase-label overdue-label">Overdue</div><div class="kpi-value red overdue-value" id="overdueCount">3</div></div>
+          <div><div class="kpi-label uppercase-label overdue-label">Overdue</div><div class="kpi-value red overdue-value" id="overdueCount">0</div></div>
           <div class="kpi-icon-box red" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></div>
         </div>
         <div class="kpi-divider"></div>
@@ -112,10 +112,10 @@
       <div class="table-toolbar">
         <div class="filter-tabs" role="tablist" aria-label="Filter returns by status">
           <button type="button" class="filter-tab active" role="tab" aria-selected="true" data-status="All">All</button>
-          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Pending">Pending <span class="tab-count" id="pendingTabCount">14</span></button>
-          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Due Today">Due Today <span class="tab-count due-count" id="dueTabCount">5</span></button>
-          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Overdue">Overdue <span class="tab-count overdue-count" id="overdueTabCount">3</span></button>
-          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Returned">Returned <span class="tab-count" id="returnedTabCount">2</span></button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Pending">Pending <span class="tab-count" id="pendingTabCount">0</span></button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Due Today">Due Today <span class="tab-count due-count" id="dueTabCount">0</span></button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Overdue">Overdue <span class="tab-count overdue-count" id="overdueTabCount">0</span></button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-status="Returned">Returned <span class="tab-count" id="returnedTabCount">0</span></button>
         </div>
         <label class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
@@ -310,6 +310,7 @@
     </div>
 
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  <script src="js/delete-record.js"></script>
   <script src="js/return.js"></script>
 </body>
 </html>

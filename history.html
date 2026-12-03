@@ -48,7 +48,7 @@
   <main class="main-container history-main">
     <header class="page-header">
       <h1 class="page-title">Borrowing History</h1>
-      <p class="page-subtitle">View records of completed equipment returns.</p>
+      <p class="page-subtitle">View all borrowing transactions, from reservation through completed return.</p>
     </header>
 
     <section class="kpi-grid history-summary-grid" aria-label="History summary">
@@ -73,10 +73,14 @@
     <section class="panel-card history-filter-card" aria-label="Search and filter history">
       <div class="history-toolbar">
         <label class="history-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="historySearch" type="search" placeholder="Search by borrower name or equipment" aria-label="Search history" /></label>
-        <label class="history-month"><select id="historyMonth" aria-label="Filter month"><option value="All" selected>All Date Ranges</option><option value="2026-10">October 2026</option><option value="2026-11">November 2026</option></select></label>
+        <label class="history-month"><select id="historyMonth" aria-label="Filter transaction month"><option value="All" selected>All Date Ranges</option><option value="2026-10">October 2026</option><option value="2026-11">November 2026</option></select></label>
         <div class="history-status-tabs" role="tablist" aria-label="Filter history status">
           <span class="history-status-label">Status:</span>
           <button type="button" class="history-status-tab active" data-status="All" aria-selected="true">All</button>
+          <button type="button" class="history-status-tab" data-status="Reserved" aria-selected="false">Reserved</button>
+          <button type="button" class="history-status-tab" data-status="Borrowed" aria-selected="false">Borrowed</button>
+          <button type="button" class="history-status-tab" data-status="Due Today" aria-selected="false">Due Today</button>
+          <button type="button" class="history-status-tab" data-status="Overdue" aria-selected="false">Overdue</button>
           <button type="button" class="history-status-tab" data-status="Returned" aria-selected="false">Returned</button>
           <button type="button" class="history-status-tab" data-status="Returned Late" aria-selected="false">Returned Late</button>
         </div>
@@ -126,6 +130,7 @@
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="js/delete-record.js"></script>
   <script src="js/history.js"></script>
 </body>
 </html>

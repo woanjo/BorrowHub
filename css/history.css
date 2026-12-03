@@ -134,19 +134,19 @@ body.modal-open .navbar-accent-strip {
 }
 
 .history-table th:nth-child(1),
-.history-table td:nth-child(1) { width: 18%; }
+.history-table td:nth-child(1) { width: 17%; }
 .history-table th:nth-child(2),
-.history-table td:nth-child(2) { width: 18%; }
+.history-table td:nth-child(2) { width: 17%; }
 .history-table th:nth-child(3),
-.history-table td:nth-child(3) { width: 12%; }
+.history-table td:nth-child(3) { width: 11%; }
 .history-table th:nth-child(4),
-.history-table td:nth-child(4) { width: 16%; }
+.history-table td:nth-child(4) { width: 15%; }
 .history-table th:nth-child(5),
-.history-table td:nth-child(5) { width: 14%; }
+.history-table td:nth-child(5) { width: 13%; }
 .history-table th:nth-child(6),
 .history-table td:nth-child(6) { width: 11%; }
 .history-table th:nth-child(7),
-.history-table td:nth-child(7) { width: 11%; }
+.history-table td:nth-child(7) { width: 16%; }
 
 .history-table th:last-child,
 .history-action-cell {
@@ -164,6 +164,24 @@ body.modal-open .navbar-accent-strip {
 
 .history-table .history-late .status-dot {
   background-color: var(--danger-red);
+}
+
+.history-table .history-due-today {
+  background-color: #fff0c5;
+  color: #a26d06;
+}
+
+.history-table .history-due-today .status-dot {
+  background-color: #a26d06;
+}
+
+.history-table .history-reserved {
+  background-color: #eef1ef;
+  color: #64736a;
+}
+
+.history-table .history-reserved .status-dot {
+  background-color: #64736a;
 }
 
 .history-action-cell {
@@ -189,6 +207,36 @@ body.modal-open .navbar-accent-strip {
 .history-view-btn:hover {
   background: #dcefe3;
   color: var(--forest-hover);
+}
+
+.history-action-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.history-delete-btn {
+  width: 30px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #f0cbc8;
+  border-radius: 6px;
+  background: #fff5f4;
+  color: #b3261e;
+  transition: background .15s ease, color .15s ease;
+}
+
+.history-delete-btn:hover {
+  background: #fde2df;
+  color: #8f1d17;
+}
+
+.history-delete-btn svg {
+  width: 14px;
+  height: 14px;
 }
 
 .history-empty {

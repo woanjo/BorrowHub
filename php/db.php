@@ -24,5 +24,9 @@ try {
     error_log("BorrowHub database connection failed: " . $e->getMessage());
 
     http_response_code(500);
-    die("Database connection failed. Please try again later.");
+    echo json_encode([
+        'success' => false,
+        'message' => 'Database connection failed. Please try again later.'
+    ]);
+    exit;
 }
