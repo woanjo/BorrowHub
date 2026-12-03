@@ -119,6 +119,8 @@
     if (page > totalPages) page = totalPages;
     currentPage = page;
 
+    const pageIndicatorBtn = document.querySelector('#paginationControls .page-btn.active');
+
     if (totalRecords === 0) {
       tbody.innerHTML = `
         <tr>
@@ -128,6 +130,11 @@
       summaryEl.innerHTML = `Showing <strong>0</strong> of 0 Borrowers`;
       prevBtn.disabled = true;
       nextBtn.disabled = true;
+
+      if (pageIndicatorBtn) {
+        pageIndicatorBtn.textContent = '1';
+        pageIndicatorBtn.setAttribute('data-page', '1');
+      }
       return;
     }
 
@@ -164,6 +171,11 @@
     summaryEl.innerHTML = `Showing <strong>${startIdx + 1} - ${endIdx}</strong> of ${totalRecords} Borrowers`;
     prevBtn.disabled = page <= 1;
     nextBtn.disabled = page >= totalPages;
+
+    if (pageIndicatorBtn) {
+      pageIndicatorBtn.textContent = page;
+      pageIndicatorBtn.setAttribute('data-page', page);
+    }
   }
 
   if (prevBtn) {
@@ -273,38 +285,37 @@
 
   // LOAD CURRENTLY LOGGED-IN STAFF PROFILE
   async function loadLoggedInStaff() {
-    const nameElement = document.getElementById("loggedInName");
-    const roleElement = document.getElementById("loggedInRole");
+    const nameElement = document.getElementById('loggedInName');
+    const roleElement = document.getElementById('loggedInRole');
 
     try {
-      const response = await fetch("php/current_user.php", {
-        method: "GET",
-        credentials: "same-origin",
+      const response = await fetch('php/current_user.php', {
+        method: 'GET',
+        credentials: 'same-origin',
         headers: {
-          "Accept": "application/json"
+          'Accept': 'application/json'
         }
       });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to load staff profile.");
+        throw new Error(result.message || 'Unable to load staff profile.');
       }
 
       const user = result.user;
       currentUserRole = (user.role || '').trim().toLowerCase();
       document.body.dataset.role = currentUserRole;
 
-      nameElement.textContent = user.name || "Unknown Staff";
-      roleElement.textContent = user.role || "Staff";
-
+      nameElement.textContent = user.name || 'Unknown Staff';
+      roleElement.textContent = user.role || 'Staff';
     } catch (error) {
-      console.error("Profile loading error:", error);
+      console.error('Profile loading error:', error);
       currentUserRole = '';
       document.body.dataset.role = '';
 
-      nameElement.textContent = "Not logged in";
-      roleElement.textContent = "Guest";
+      nameElement.textContent = 'Not logged in';
+      roleElement.textContent = 'Guest';
     }
   }
 
