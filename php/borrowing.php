@@ -141,47 +141,8 @@ try {
         $stmt->execute();
 
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $borrowings = [];
 
-        foreach ($rows as $row) {
-            $items = json_decode((string) ($row["out_items"] ?? "[]"), true);
-
-            if (!is_array($items)) {
-                $items = [];
-            }
-
-            $borrowerFullName = trim(
-                ($row["out_borrower_firstname"] ?? "") . " " .
-                ($row["out_borrower_middlename"] ?? "") . " " .
-                ($row["out_borrower_lastname"] ?? "")
-            );
-            $staffFullName = trim(
-                ($row["out_staff_firstname"] ?? "") . " " .
-                ($row["out_staff_lastname"] ?? "")
-            );
-
-            $borrowings[] = [
-                "borrowingId" => (int) $row["out_borrowing_id"],
-                "status" => (string) $row["out_status"],
-                "purpose" => (string) ($row["out_purpose"] ?? ""),
-                "notes" => $row["out_notes"] ?? "",
-                "reservationDate" => $row["out_reservationdate"],
-                "borrowDate" => $row["out_borrowdate"],
-                "dueDate" => $row["out_duedate"],
-                "returnDate" => $row["out_returndate"],
-                "borrowerId" => (int) $row["out_borrower_id"],
-                "borrowerCode" => (string) ($row["out_borrower_code"] ?? ""),
-                "borrowerName" => preg_replace('/\s+/', " ", $borrowerFullName),
-                "borrowerContact" => (string) ($row["out_borrower_contact"] ?? ""),
-                "borrowerStatus" => (string) ($row["out_borrower_status"] ?? ""),
-                "staffId" => (int) $row["out_staff_id"],
-                "staffName" => preg_replace('/\s+/', " ", $staffFullName),
-                "staffRole" => (string) ($row["out_staff_role"] ?? ""),
-                "items" => $items
-            ];
-        }
-
-        // load registered borrowers with ongoing count for the New Borrowing modal.
+        // Load registered borrowers with ongoing count for the New Borrowing modal and purok lookup.
         $borrowerStmt = $pdo->query("
             SELECT
                 br.borrower_id,
@@ -214,8 +175,13 @@ try {
         ");
 
         $borrowers = [];
+        $purokByBorrowerId = [];
 
         foreach ($borrowerStmt->fetchAll(PDO::FETCH_ASSOC) as $borrowerRow) {
+            $borrowerIdKey = (int) $borrowerRow["borrower_id"];
+            $borrowerPurok = (int) $borrowerRow["purok"];
+            $purokByBorrowerId[$borrowerIdKey] = $borrowerPurok;
+
             $fullName = trim(
                 ($borrowerRow["firstname"] ?? "") . " " .
                 ($borrowerRow["middlename"] ?? "") . " " .
@@ -223,14 +189,56 @@ try {
             );
 
             $borrowers[] = [
-                "borrowerId" => (int) $borrowerRow["borrower_id"],
+                "borrowerId" => $borrowerIdKey,
                 "borrowerCode" => (string) ($borrowerRow["borrower_code"] ?? ""),
                 "name" => preg_replace('/\s+/', " ", $fullName),
                 "contact" => (string) ($borrowerRow["contactnumber"] ?? ""),
-                "purok" => (int) $borrowerRow["purok"],
+                "purok" => $borrowerPurok,
                 "streetAddress" => (string) ($borrowerRow["street_address"] ?? ""),
                 "standingStatus" => (string) ($borrowerRow["standing_status"] ?? "Good Standing"),
                 "ongoingCount" => (int) ($borrowerRow["ongoing_count"] ?? 0)
+            ];
+        }
+
+        $borrowings = [];
+
+        foreach ($rows as $row) {
+            $items = json_decode((string) ($row["out_items"] ?? "[]"), true);
+
+            if (!is_array($items)) {
+                $items = [];
+            }
+
+            $borrowerFullName = trim(
+                ($row["out_borrower_firstname"] ?? "") . " " .
+                ($row["out_borrower_middlename"] ?? "") . " " .
+                ($row["out_borrower_lastname"] ?? "")
+            );
+            $staffFullName = trim(
+                ($row["out_staff_firstname"] ?? "") . " " .
+                ($row["out_staff_lastname"] ?? "")
+            );
+            $rowBorrowerId = (int) $row["out_borrower_id"];
+
+            $borrowings[] = [
+                "borrowingId" => (int) $row["out_borrowing_id"],
+                "status" => (string) $row["out_status"],
+                "purpose" => (string) ($row["out_purpose"] ?? ""),
+                "notes" => $row["out_notes"] ?? "",
+                "reservationDate" => $row["out_reservationdate"],
+                "borrowDate" => $row["out_borrowdate"],
+                "dueDate" => $row["out_duedate"],
+                "returnDate" => $row["out_returndate"],
+                "borrowerId" => $rowBorrowerId,
+                "borrowerCode" => (string) ($row["out_borrower_code"] ?? ""),
+                "borrowerPurok" => $purokByBorrowerId[$rowBorrowerId] ?? null,
+                "borrowerName" => preg_replace('/\s+/', " ", $borrowerFullName),
+                "borrowerContact" => (string) ($row["out_borrower_contact"] ?? ""),
+                "borrowerStatus" => (string) ($row["out_borrower_status"] ?? ""),
+                "staffId" => (int) $row["out_staff_id"],
+                "staffName" => preg_replace('/\s+/', " ", $staffFullName),
+                "staffRole" => (string) ($row["out_staff_role"] ?? ""),
+                "items" => $items
             ];
         }
 

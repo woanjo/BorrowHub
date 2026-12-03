@@ -300,6 +300,7 @@
       returnDate: raw.returnDate || null,
       borrowerId: Number(raw.borrowerId),
       borrowerCode: raw.borrowerCode || "",
+      borrowerPurok: raw.borrowerPurok ? `Purok ${raw.borrowerPurok}` : "",
       borrowerName: raw.borrowerName || "Unknown Borrower",
       borrowerContact: raw.borrowerContact || "No contact recorded",
       borrowerStatus: raw.borrowerStatus || "",
@@ -333,6 +334,7 @@
 
       const haystack = [
         record.borrowerName,
+        record.borrowerPurok,
         record.borrowerCode,
         record.equipmentSummary,
         record.purpose,
@@ -432,7 +434,7 @@
 
       return `
         <tr class="${escapeHtml(record.ui.rowClass)}" data-status="${escapeHtml(record.ui.category)}">
-          <td>${escapeHtml(record.borrowerName)}<span class="sub">${escapeHtml(record.borrowerCode || record.borrowerContact)}</span></td>
+          <td>${escapeHtml(record.borrowerName)}<span class="sub">${escapeHtml(record.borrowerPurok || record.borrowerCode || record.borrowerContact)}</span></td>
           <td class="equipment">${escapeHtml(record.equipmentSummary)}</td>
           <td class="${qtyClass}">${record.totalQuantity} ${itemWord}</td>
           <td class="date">${escapeHtml(formatShortDate(record.borrowDate))}</td>
