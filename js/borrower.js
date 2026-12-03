@@ -71,7 +71,53 @@
   }
 
   function totalUnits(b) {
-    return (b.items || []).reduce(function (s, it) { return s + it.units; }, 0);
+    return (b.items || []).reduce(function (s, it) {
+      return s + Number(it.units || 0);
+    }, 0);
+  }
+
+  // Convert a PostgreSQL date value into the number of days from today.
+  function daysUntilDue(dateValue) {
+    if (!dateValue) return null;
+
+    var parts = String(dateValue).substring(0, 10).split('-');
+    if (parts.length !== 3) return null;
+
+    var dueDate = new Date(
+      Number(parts[0]),
+      Number(parts[1]) - 1,
+      Number(parts[2])
+    );
+    var today = new Date();
+
+    dueDate.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+
+    return Math.round((dueDate.getTime() - today.getTime()) / 86400000);
+  }
+
+  function isOutstandingTransaction(historyItem) {
+    var status = String(historyItem.status || '').trim().toLowerCase();
+    return !historyItem.returnDate &&
+      status !== 'returned' &&
+      status !== 'cancelled' &&
+      status !== 'rejected';
+  }
+
+  function isActuallyBorrowed(historyItem) {
+    var status = String(historyItem.status || '').trim().toLowerCase();
+    return isOutstandingTransaction(historyItem) &&
+      (status === 'borrowed' || status === 'overdue');
+  }
+
+  function isOverdueTransaction(historyItem) {
+    if (!isOutstandingTransaction(historyItem)) return false;
+
+    var status = String(historyItem.status || '').trim().toLowerCase();
+    var dueInDays = daysUntilDue(historyItem.dueDate);
+
+    return status === 'overdue' ||
+      (dueInDays !== null && dueInDays < 0 && status !== 'reserved');
   }
 
   var ICON = {
@@ -173,6 +219,7 @@
 
   var mobileBtn = $('#mobileMenuBtn');
   var navLinks = $('#navLinks');
+
   if (mobileBtn && navLinks) {
     mobileBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -287,9 +334,24 @@
     var totalEl = $('#kpiTotalValue');
     var activeEl = $('#kpiActiveValue');
     var overdueEl = $('#kpiOverdueValue');
-    if (totalEl) totalEl.textContent = borrowers.length;
-    if (activeEl) activeEl.textContent = borrowers.filter(function (b) { return b.items.length > 0; }).length;
-    if (overdueEl) overdueEl.textContent = borrowers.filter(function (b) { return b.status === 'Overdue'; }).length;
+
+    if (totalEl) {
+      totalEl.textContent = borrowers.length;
+    }
+
+    // Active borrowers means borrowers currently holding released equipment.
+    if (activeEl) {
+      activeEl.textContent = borrowers.filter(function (b) {
+        return b.items.length > 0;
+      }).length;
+    }
+
+    // Overdue is a borrowing-transaction status, not a borrower standing status.
+    if (overdueEl) {
+      overdueEl.textContent = borrowers.filter(function (b) {
+        return b.history.some(isOverdueTransaction);
+      }).length;
+    }
   }
 
   function renderList() {
@@ -412,10 +474,19 @@
     var units = totalUnits(b);
     var minDue = b.items.length ? Math.min.apply(null, b.items.map(function (it) { return it.dueInDays; })) : null;
     var dueLabel, dueCls = '';
-    if (minDue === null) { dueLabel = 'No active loans'; dueCls = ' muted'; }
-    else if (minDue < 0) { dueLabel = 'Overdue'; dueCls = ' red'; }
-    else if (minDue <= 2) { dueLabel = 'Due Soon'; }
-    else { dueLabel = 'On Schedule'; dueCls = ' muted'; }
+
+    if (minDue === null) {
+      dueLabel = 'No active loans';
+      dueCls = ' muted';
+    } else if (minDue < 0) {
+      dueLabel = 'Overdue';
+      dueCls = ' red';
+    } else if (minDue <= 2) {
+      dueLabel = 'Due Soon';
+    } else {
+      dueLabel = 'On Schedule';
+      dueCls = ' muted';
+    }
 
     var itemsHtml = b.items.length
       ? b.items.map(function (it) {
@@ -428,15 +499,65 @@
         }).join('')
       : '<div class="held-empty">No items currently borrowed.</div>';
 
-    var recent = b.history.slice(-3);
+    // PHP returns history ordered newest first.
+    var recent = Array.isArray(b.history) ? b.history : [];
+
+    function formatHistoryDate(value) {
+      if (!value) return '—';
+
+      var date = new Date(String(value).replace(' ', 'T'));
+
+      if (isNaN(date.getTime())) {
+        return value;
+      }
+
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
     var historyHtml = recent.length
-      ? '<div class="history-grid">' +
-          '<div class="hh">DATE</div><div class="hh">ITEMS BORROWED</div><div class="hh">STATUS</div>' +
-          recent.map(function (h) {
-            return '<div class="hc date">' + esc(h.date) + '</div><div class="hc items">' + esc(h.items) + '</div><div class="hc status">' + esc(h.status) + '</div>';
-          }).join('') +
+      ? '<div class="table-responsive">' +
+          '<table class="history-table recent-history-table">' +
+            '<thead>' +
+              '<tr>' +
+                '<th>DATE</th>' +
+                '<th>EQUIPMENT</th>' +
+                '<th>QTY</th>' +
+                '<th>STATUS</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' +
+              recent.map(function (h) {
+                var date = formatHistoryDate(
+                  h.borrowDate || h.reservationDate
+                );
+
+                var equipment = h.equipmentNames || 'No equipment recorded';
+
+                var quantity = (Array.isArray(h.items) ? h.items : [])
+                  .reduce(function (total, item) {
+                    return total + Number(item.units || 0);
+                  }, 0);
+
+                return '<tr>' +
+                  '<td class="history-date">' + esc(date) + '</td>' +
+                  '<td class="history-equipment">' + esc(equipment) + '</td>' +
+                  '<td>' + (quantity > 0 ? quantity : '—') + '</td>' +
+                  '<td><span class="history-status">' +
+                    esc(h.status || '—') +
+                  '</span></td>' +
+                '</tr>';
+              }).join('') +
+            '</tbody>' +
+          '</table>' +
         '</div>'
       : '<div class="history-empty">No borrowing history yet.</div>';
+
 
     panel.innerHTML =
       '<div class="dp-head">' +
@@ -452,7 +573,7 @@
       '</div>' +
       '<div class="dp-section-head"><span>ACTIVE ITEMS HELD</span><span class="aside' + dueCls + '">' + dueLabel + '</span></div>' +
       itemsHtml +
-      '<div class="dp-section-head"><span>RECENT BORROWING HISTORY</span><span class="aside muted">' + b.completed + ' Total</span></div>' +
+      '<div class="dp-section-head"><span>RECENT BORROWING HISTORY</span><span class="aside muted">' + b.history.length + ' Total</span></div>' +
       '<div class="history-box">' + historyHtml + '</div>' +
       '<button type="button" class="btn-edit-borrower" id="panelDeleteBtn">' + ICON.trashSm + '<span>Delete Borrower</span></button>';
 
@@ -504,6 +625,7 @@
 
     var targetName = b && b.name ? ' for <strong>' + esc(b.name) + '</strong>' : '';
     var msgEl = $('#restrictedModalMessage', backdrop);
+
     if (msgEl) {
       msgEl.innerHTML =
         'Your current role (<strong>Staff</strong>) does not have permission to delete borrower records' +
@@ -519,6 +641,7 @@
 
     var confirmBtn = $('#confirmDeleteBorrowerBtn');
     var cancelBtn = $('#cancelDeleteBorrowerBtn');
+
     if (confirmBtn) confirmBtn.disabled = true;
     if (cancelBtn) cancelBtn.disabled = true;
 
@@ -543,9 +666,11 @@
       .then(function (data) {
         closeModal('deleteConfirmModalBackdrop');
         pendingDeleteBorrower = null;
+
         if (state.selected === b.key) {
           state.selected = null;
         }
+
         toast(data.message || 'Borrower deleted.');
         loadBorrowers();
       })
@@ -596,20 +721,24 @@
           closeModal(modalId);
         }
       });
+
       $('#closeDeleteConfirmBtn', backdrop).addEventListener('click', function () {
         pendingDeleteBorrower = null;
         closeModal(modalId);
       });
+
       $('#cancelDeleteBorrowerBtn', backdrop).addEventListener('click', function () {
         pendingDeleteBorrower = null;
         closeModal(modalId);
       });
+
       $('#confirmDeleteBorrowerBtn', backdrop).addEventListener('click', function () {
         executeBorrowerDelete(pendingDeleteBorrower);
       });
     }
 
     var msgEl = $('#deleteConfirmMessage', backdrop);
+
     if (msgEl) {
       msgEl.innerHTML =
         'Are you sure you want to delete <strong>' + esc(b.name) + '</strong> (' + esc(b.id) + ')? ' +
@@ -644,29 +773,41 @@
     var m = $('#' + id);
     if (!m) return;
     m.classList.remove('open');
-    if (!$('.modal-backdrop.open')) document.body.style.overflow = '';
+
+    if (!$('.modal-backdrop.open')) {
+      document.body.style.overflow = '';
+    }
   }
 
   $$('[data-close-modal]').forEach(function (btn) {
-    btn.addEventListener('click', function () { closeModal(btn.getAttribute('data-close-modal')); });
+    btn.addEventListener('click', function () {
+      closeModal(btn.getAttribute('data-close-modal'));
+    });
   });
 
   $$('.modal-backdrop').forEach(function (bd) {
-    bd.addEventListener('mousedown', function (e) { if (e.target === bd) closeModal(bd.id); });
+    bd.addEventListener('mousedown', function (e) {
+      if (e.target === bd) closeModal(bd.id);
+    });
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       pendingDeleteBorrower = null;
-      $$('.modal-backdrop.open').forEach(function (m) { closeModal(m.id); });
+      $$('.modal-backdrop.open').forEach(function (m) {
+        closeModal(m.id);
+      });
       if (restrictedOverlay) restrictedOverlay.classList.add('hidden');
     }
   });
 
   var PHONE_RE = /^09\d{2}-?\d{3}-?\d{4}$/;
+
   function normalizePhone(v) {
     var d = v.replace(/\D/g, '');
-    return d.length >= 11 ? d.slice(0, 4) + '-' + d.slice(4, 7) + '-' + d.slice(7, 11) : v.trim();
+    return d.length >= 11
+      ? d.slice(0, 4) + '-' + d.slice(4, 7) + '-' + d.slice(7, 11)
+      : v.trim();
   }
 
   function nextId() {
@@ -674,14 +815,18 @@
   }
 
   var openRegBtn = $('#openRegisterModalBtn');
+
   if (openRegBtn) {
     openRegBtn.addEventListener('click', function () {
       var form = $('#registerForm');
       if (form) form.reset();
+
       if ($('#regId')) $('#regId').value = nextId();
       if ($('#regPurok')) $('#regPurok').value = '2';
       if ($('#regCertify')) $('#regCertify').checked = true;
+
       openModal('registerModalBackdrop');
+
       setTimeout(function () {
         if ($('#regName')) $('#regName').focus();
       }, 60);
@@ -779,9 +924,13 @@
     if ($('#editStatus')) $('#editStatus').value = b.status;
 
     var units = totalUnits(b);
+
     if ($('#editCustodyTag') && $('#editCustodyText') && $('#editCustodyDue')) {
       if (b.items.length) {
-        var minDue = Math.min.apply(null, b.items.map(function (it) { return it.dueInDays; }));
+        var minDue = Math.min.apply(null, b.items.map(function (it) {
+          return it.dueInDays;
+        }));
+
         $('#editCustodyTag').textContent = minDue < 0 ? 'Overdue' : 'In Custody';
         $('#editCustodyText').textContent = b.items.length + ' Active Borrowed (' + units + ' items held)';
         $('#editCustodyDue').textContent = dueText(minDue);
@@ -982,6 +1131,28 @@
         }
 
         borrowers = data.borrowers.map(function (b) {
+          var history = Array.isArray(b.history) ? b.history : [];
+          var activeItems = [];
+
+          // Only Borrowed and Overdue transactions represent equipment
+          // physically released to and still held by the borrower.
+          history.forEach(function (h) {
+            if (!isActuallyBorrowed(h)) return;
+
+            var dueInDays = daysUntilDue(h.dueDate);
+            var historyItems = Array.isArray(h.items) ? h.items : [];
+
+            historyItems.forEach(function (item) {
+              activeItems.push({
+                name: item.name || h.equipmentNames || 'Unknown equipment',
+                units: Number(item.units || 0),
+                dueInDays: dueInDays === null ? 0 : dueInDays,
+                borrowingId: h.borrowingId,
+                status: isOverdueTransaction(h) ? 'Overdue' : h.status
+              });
+            });
+          });
+
           return {
             key: String(b.key),
             id: b.id,
@@ -995,8 +1166,8 @@
             proof: b.proof,
             completed: Number(b.completed || 0),
             registered: b.registered,
-            items: [],
-            history: Array.isArray(b.history) ? b.history : []
+            items: activeItems,
+            history: history
           };
         });
 
