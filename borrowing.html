@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/borrowing.css?v=2">
 
 </head>
-<body class="borrowing-page" data-role="staff">
+<body class="borrowing-page" data-role="">
   <header class="navbar-wrapper">
     <nav class="navbar" aria-label="Main Navigation">
       <a href="dashboard.html" class="brand">
@@ -37,7 +37,7 @@
       <div class="nav-actions">
         <div class="user-pill">
           <div class="user-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
-          <div class="user-info"><span class="user-name">Solana Rodrigo</span><span class="user-role">Staff</span></div>
+          <div class="user-info"><span class="user-name" id="loggedInName">Loading...</span><span class="user-role" id="loggedInRole">Staff</span></div>
           <button type="button" class="logout-btn" id="logoutBtn" title="Sign Out" aria-label="Sign Out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
         </div>
         <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -52,7 +52,7 @@
         <h1 class="page-title">Borrowing</h1>
         <p class="page-subtitle">Manage equipment borrowing transactions.</p>
       </div>
-      <button class="new-borrowing-btn" type="button" onclick="openBorrowingModal()">
+      <button class="new-borrowing-btn" id="newBorrowingBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span>New Borrowing</span>
       </button>
@@ -60,15 +60,15 @@
 
     <section class="kpi-grid borrowing-summary-grid" aria-label="Borrowing summary">
       <article class="kpi-card borrowing-kpi-card">
-        <div class="kpi-top"><div>        <div class="kpi-label uppercase-label">Active Transactions</div><div class="kpi-value">4</div></div><div class="kpi-icon-box green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div></div>
+        <div class="kpi-top"><div>        <div class="kpi-label uppercase-label">Active Transactions</div><div class="kpi-value" id="kpiActiveCount">0</div></div><div class="kpi-icon-box green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div></div>
         <div class="kpi-divider"></div><div class="kpi-footer">Equipment currently in custody</div>
       </article>
       <article class="kpi-card borrowing-kpi-card">
-        <div class="kpi-top"><div>        <div class="kpi-label uppercase-label due-label">Due Today</div><div class="kpi-value due-value">2</div></div><div class="kpi-icon-box yellow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div></div>
+        <div class="kpi-top"><div>        <div class="kpi-label uppercase-label due-label">Due Today</div><div class="kpi-value due-value" id="kpiDueTodayCount">0</div></div><div class="kpi-icon-box yellow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div></div>
         <div class="kpi-divider"></div><div class="kpi-footer">Scheduled for return today</div>
       </article>
       <article class="kpi-card borrowing-kpi-card">
-        <div class="kpi-top"><div>        <div class="kpi-label uppercase-label overdue-label">Overdue</div><div class="kpi-value red overdue-value">1</div></div><div class="kpi-icon-box red" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div></div>
+        <div class="kpi-top"><div>        <div class="kpi-label uppercase-label overdue-label">Overdue</div><div class="kpi-value red overdue-value" id="kpiOverdueCount">0</div></div><div class="kpi-icon-box red" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div></div>
         <div class="kpi-divider"></div><div class="kpi-footer">Requires follow-up</div>
       </article>
     </section>
@@ -82,11 +82,11 @@
           </div>
         </div>
         <div class="tabs" role="tablist" aria-label="Filter borrowing records">
-          <button type="button" class="tab active" role="tab" aria-selected="true" data-filter="All">All (6)</button>
-          <button type="button" class="tab" role="tab" aria-selected="false" data-filter="Active">Active (4)</button>
-          <button type="button" class="tab due-tab" role="tab" aria-selected="false" data-filter="Due Today">Due Today (2)</button>
-          <button type="button" class="tab overdue-tab" role="tab" aria-selected="false" data-filter="Overdue">Overdue (1)</button>
-          <button type="button" class="tab" role="tab" aria-selected="false" data-filter="Returned">Returned (2)</button>
+          <button type="button" class="tab active" role="tab" aria-selected="true" data-filter="All">All (0)</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-filter="Active">Active (0)</button>
+          <button type="button" class="tab due-tab" role="tab" aria-selected="false" data-filter="Due Today">Due Today (0)</button>
+          <button type="button" class="tab overdue-tab" role="tab" aria-selected="false" data-filter="Overdue">Overdue (0)</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-filter="Returned">Returned (0)</button>
         </div>
       </div>
     </section>
@@ -105,67 +105,12 @@
               <th style="width:12%; text-align:center">ACTIONS</th>
             </tr>
           </thead>
-          <tbody id="rows">
-            <tr data-status="Active">
-              <td>Maria Santos<span class="sub">Purok 2</span></td>
-              <td class="equipment">White Monobloc Chairs (Uratex 101) &amp; 6ft Tables</td>
-              <td class="qty">44 items</td>
-              <td class="date">Nov 4, 2026</td>
-              <td class="date">Nov 7, 2026</td>
-              <td><span class="status pending">● Pending</span></td>
-              <td><div class="actions"><button class="view" type="button" onclick="viewDetails('Maria Santos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View<br>Details</span></button></div></td>
-            </tr>
-            <tr data-status="Due Today">
-              <td>Roberto Diaz<span class="sub">Purok 1</span></td>
-              <td class="equipment">Heavy-Duty Tent (Canopy 10×10)</td>
-              <td class="qty orange">2 items</td>
-              <td class="date">Nov 2, 2026</td>
-              <td class="date orange">Nov 4, 2026</td>
-              <td><span class="status due-status">● Due<br>Today</span></td>
-              <td><div class="actions"><button class="view" type="button" onclick="viewDetails('Roberto Diaz')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View<br>Details</span></button></div></td>
-            </tr>
-            <tr data-status="Due Today">
-              <td>Ricardo Dalisay<span class="sub">Purok 1</span></td>
-              <td class="equipment">Portable Sound System + Wireless Mics</td>
-              <td class="qty orange">2 items</td>
-              <td class="date">Oct 20, 2026</td>
-              <td class="date orange">Nov 4, 2026</td>
-              <td><span class="status due-status">● Due<br>Today</span></td>
-              <td><div class="actions"><button class="view" type="button" onclick="viewDetails('Ricardo Dalisay')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View<br>Details</span></button></div></td>
-            </tr>
-            <tr class="row-overdue" data-status="Overdue">
-              <td>Eduardo Ramos<span class="sub">Purok 3</span></td>
-              <td class="equipment">Megaphone &amp; First Aid Kit Box</td>
-              <td class="qty red">2 items</td>
-              <td class="date">Oct 28, 2026</td>
-              <td class="date red">Nov 3, 2026</td>
-              <td><span class="status overdue-status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="7" x2="12" y2="13"/><circle cx="12" cy="17" r=".8"/></svg>Overdue</span></td>
-              <td><div class="actions"><button class="view" type="button" onclick="viewDetails('Eduardo Ramos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View<br>Details</span></button></div></td>
-            </tr>
-            <tr data-status="Returned">
-              <td>Elena Bautista<span class="sub">Purok 4</span></td>
-              <td class="equipment">Foldable Chairs (Steel frame)</td>
-              <td class="qty">20 items</td>
-              <td class="date">Oct 25, 2026</td>
-              <td class="date">Oct 28, 2026</td>
-              <td><span class="status returned">● Returned</span></td>
-              <td><div class="actions"><button class="view" type="button" onclick="viewDetails('Elena Bautista')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View<br>Details</span></button></div></td>
-            </tr>
-            <tr data-status="Returned">
-              <td>Nenita Gomez<span class="sub">Purok 5</span></td>
-              <td class="equipment">Grass Cutter &amp; Extension Reel</td>
-              <td class="qty">1 item</td>
-              <td class="date">Oct 18, 2026</td>
-              <td class="date">Oct 21, 2026</td>
-              <td><span class="status returned">● Returned</span></td>
-              <td><div class="actions"><button class="view" type="button" onclick="viewDetails('Nenita Gomez')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View<br>Details</span></button></div></td>
-            </tr>
-          </tbody>
+          <tbody id="rows"></tbody>
         </table>
         <div id="empty" class="empty-state" hidden>No borrowing records match your search.</div>
       </div>
         <footer class="table-footer borrowing-footer">
-          <p class="pagination-summary" id="count" aria-live="polite">Showing 1 to 6 of 6 sample borrowing records</p>
+          <p class="pagination-summary" id="count" aria-live="polite">Loading borrowing records...</p>
           <div class="pagination-controls borrowing-pagination">
             <button type="button" class="page-btn" id="previousPage" disabled>Previous</button>
             <span class="page-indicator" id="pageIndicator" aria-live="polite">Page 1 of 1</span>
@@ -189,12 +134,12 @@
           <p>Fill in the required information to issue barangay equipment. All fields marked with an asterisk (<b>*</b>) are mandatory.</p>
         </div>
       </div>
-      <button class="close-modal" type="button" aria-label="Close"
-              onclick="closeBorrowingModal()">×</button>
+      <button class="close-modal" id="closeBorrowingModalBtn" type="button" aria-label="Close">×</button>
     </header>
 
     <form id="borrowingForm">
       <div class="modal-content">
+        <div id="borrowingFormError" role="alert" hidden style="margin-bottom:12px; padding:10px 12px; border-radius:8px; background:#fde8e8; color:#b91c1c; font-size:12.5px; font-weight:500;"></div>
 
         <section class="form-section">
           <div class="section-heading">
@@ -203,34 +148,28 @@
 
           <label for="borrower">Select Registered Borrower <b>*</b></label>
           <select id="borrower" required>
-            <option value="Joan Borres" selected>Joan Borres (Purok 2)</option>
-            <option value="Maria Santos">Maria Santos (Purok 2)</option>
-            <option value="Roberto Diaz">Roberto Diaz (Purok 1)</option>
-            <option value="Ricardo Dalisay">Ricardo Dalisay (Purok 1)</option>
-            <option value="Eduardo Ramos">Eduardo Ramos (Purok 3)</option>
-            <option value="Elena Bautista">Elena Bautista (Purok 4)</option>
-            <option value="Nenita Gomez">Nenita Gomez (Purok 5)</option>
+            <option value="">Loading registered borrowers...</option>
           </select>
 
           <div class="borrower-info">
-            <div><span>Full Name:</span><strong id="borrowerName">Joan Borres</strong></div>
-            <div><span>Contact:</span><strong id="borrowerContact">0917-555-0192</strong></div>
-            <div><span>Registered Address:</span><strong id="borrowerAddress">Purok 2, Bulacao</strong></div>
-            <div><span>Borrowing Status:</span><strong>0 ongoing &nbsp; <em>Eligible</em></strong></div>
+            <div><span>Full Name:</span><strong id="borrowerName">—</strong></div>
+            <div><span>Contact:</span><strong id="borrowerContact">—</strong></div>
+            <div><span>Registered Address:</span><strong id="borrowerAddress">—</strong></div>
+            <div><span>Borrowing Status:</span><strong id="borrowerStanding">—</strong></div>
           </div>
 
           <div class="form-grid schedule-grid">
             <div>
               <label for="borrowDate">Borrowing Date &amp; Time <b>*</b></label>
               <div class="date-time-control">
-                <input id="borrowDate" type="datetime-local" value="2026-11-07T08:30" required>
+                <input id="borrowDate" type="datetime-local" required>
                 <span class="date-time-display" aria-hidden="true"></span>
               </div>
             </div>
             <div>
               <label for="returnDate">Expected Return Date &amp; Time <b>*</b></label>
               <div class="date-time-control">
-                <input id="returnDate" type="datetime-local" value="2026-11-09T17:00" required>
+                <input id="returnDate" type="datetime-local" required>
                 <span class="date-time-display" aria-hidden="true"></span>
               </div>
             </div>
@@ -242,37 +181,11 @@
             <h3><span class="step-number">2</span> Equipment</h3>
           </div>
 
-          <div id="equipmentList">
-            <div class="equipment-entry">
-              <div class="equipment-description">
-                <strong>White Monobloc Chairs (Uratex)</strong>
-                <span>Available: 140 pcs</span>
-              </div>
-              <div class="equipment-quantity">
-                <label>Qty:</label>
-                <input class="quantity-input" type="number" min="1" max="140" value="10" required>
-                <span>pcs</span>
-                <button type="button" class="remove-equipment" aria-label="Remove equipment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V3h6v3"/><line x1="10" y1="11" x2="10" y2="16"/><line x1="14" y1="11" x2="14" y2="16"/></svg></button>
-              </div>
-            </div>
-
-            <div class="equipment-entry">
-              <div class="equipment-description">
-                <strong>Heavy-Duty Foldable Tables 6ft</strong>
-                <span>Available: 25 pcs</span>
-              </div>
-              <div class="equipment-quantity">
-                <label>Qty:</label>
-                <input class="quantity-input" type="number" min="1" max="25" value="2" required>
-                <span>pcs</span>
-                <button type="button" class="remove-equipment" aria-label="Remove equipment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V3h6v3"/><line x1="10" y1="11" x2="10" y2="16"/><line x1="14" y1="11" x2="14" y2="16"/></svg></button>
-              </div>
-            </div>
-          </div>
+          <div id="equipmentList"></div>
 
           <div class="equipment-bottom">
-            <button type="button" class="add-equipment" onclick="addEquipment()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Add Another Equipment</span></button>
-            <span>Total Selected Items: <strong id="totalItems">12 pcs</strong> across <strong id="equipmentTypes">2</strong> equipment types</span>
+            <button type="button" class="add-equipment" id="addEquipmentBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Add Another Equipment</span></button>
+            <span>Total Selected Items: <strong id="totalItems">0 pcs</strong> across <strong id="equipmentTypes">0</strong> equipment types</span>
           </div>
         </section>
 
@@ -284,25 +197,23 @@
           <div class="form-grid">
             <div class="full-width">
               <label for="purpose">Purpose of Request <b>*</b></label>
-              <input id="purpose" type="text" value="Family Gathering / Community Assistance" required>
+              <input id="purpose" type="text" placeholder="e.g. Barangay Meeting / Community Assistance" required>
             </div>
             <div class="full-width">
               <label for="notes">Additional Notes / Custody Remarks</label>
-              <textarea id="notes" rows="2">To be returned clean and properly stacked at Barangay Hall.</textarea>
+              <textarea id="notes" rows="2" placeholder="Optional custody remarks or return instructions"></textarea>
             </div>
           </div>
         </section>
       </div>
 
       <footer class="modal-footer">
-        <button type="button" class="cancel-button" onclick="closeBorrowingModal()">Cancel</button>
-        <button type="submit" class="create-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14H4V6a2 2 0 0 1 2-2h2"/><polyline points="8 12 11 15 16 9"/></svg><span>Create Borrowing</span></button>
+        <button type="button" class="cancel-button" id="cancelBorrowingBtn">Cancel</button>
+        <button type="submit" class="create-button" id="createBorrowingBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14H4V6a2 2 0 0 1 2-2h2"/><polyline points="8 12 11 15 16 9"/></svg><span>Create Borrowing</span></button>
       </footer>
     </form>
   </section>
 </div>
-
-
 
 <!-- BORROWING DETAILS MODAL -->
 <div class="details-backdrop" id="detailsModal" aria-hidden="true">
@@ -316,14 +227,14 @@
         </div>
         <div class="details-subtitle">Borrower, custody status, and issued equipment.</div>
       </div>
-      <button class="details-close" type="button" aria-label="Close details" onclick="closeDetailsModal()">×</button>
+      <button class="details-close" id="closeDetailsModalBtn" type="button" aria-label="Close details">×</button>
     </header>
 
     <div class="details-body">
       <section class="details-card">
         <div class="details-card-heading">
           <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16h16V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>1. Transaction Information</h3>
-          <small>LOG SEQUENCE #0104</small>
+          <small id="detailLogSequence">BORROWING #0000</small>
         </div>
         <div class="details-grid transaction-info-grid">
           <div class="detail-field">
@@ -336,15 +247,15 @@
           </div>
           <div class="detail-field">
             <span>Transaction ID</span>
-            <strong id="detailSlipId">TRX-2026-1107</strong>
+            <strong id="detailSlipId">—</strong>
           </div>
           <div class="detail-field">
             <span>Releasing Custodian</span>
-            <strong>Solana Rodrigo</strong>
+            <strong id="detailCustodian">—</strong>
           </div>
           <div class="detail-field">
             <span>Current Custody Status</span>
-            <strong class="detail-status transaction-status-active" id="detailStatus">● Borrowed (In Custody)</strong>
+            <strong class="detail-status transaction-status-active" id="detailStatus">—</strong>
           </div>
           <div class="detail-field">
             <span>Actual Return Date</span>
@@ -352,16 +263,16 @@
           </div>
           <div class="detail-field">
             <span>Expected Return Date &amp; Time</span>
-            <strong class="date-value return-date-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg><span id="detailReturnDate">November 9, 2026 • 05:00 PM</span></strong>
-            <strong class="sub-detail return-due-note transaction-status-active" id="detailDueNote">Due in 2 days</strong>
+            <strong class="date-value return-date-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg><span id="detailReturnDate">—</span></strong>
+            <strong class="sub-detail return-due-note transaction-status-active" id="detailDueNote">—</strong>
           </div>
           <div class="detail-field">
             <span>Date &amp; Time Borrowed</span>
-            <strong class="date-value borrowed-date-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="detailBorrowDate">November 7, 2026 • 08:30 AM</span></strong>
+            <strong class="date-value borrowed-date-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="detailBorrowDate">—</span></strong>
           </div>
           <div class="detail-field" style="grid-column:1/-1">
             <span>Declared Purpose of Borrowing</span>
-            <div class="purpose-box" id="detailPurpose">Family Gathering / Community Assistance</div>
+            <div class="purpose-box" id="detailPurpose">—</div>
           </div>
         </div>
       </section>
@@ -392,8 +303,8 @@
     <footer class="details-footer">
       <div class="details-footer-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16h16V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>Official Custodianship Copy • Barangay Bulacao</div>
       <div class="details-footer-actions">
-        <button class="print-button" type="button" onclick="printBorrowingDetails()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Print Borrow Slip</span></button>
-        <button class="details-done" type="button" onclick="closeDetailsModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Close</span></button>
+        <button class="print-button" id="printDetailsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Print Borrow Slip</span></button>
+        <button class="details-done" id="doneDetailsModalBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Close</span></button>
       </div>
     </footer>
   </section>
@@ -410,472 +321,8 @@
     </section>
   </div>
 
-  <script>
-    const navbar = document.querySelector('.navbar-wrapper');
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
-    function syncModalOffset() {
-      document.documentElement.style.setProperty('--borrowing-navbar-height', navbar.offsetHeight + 'px');
-    }
-
-    function lockPageScroll() {
-      document.body.classList.add('modal-open');
-    }
-
-    function unlockPageScroll() {
-      document.body.classList.remove('modal-open');
-    }
-
-    function unlockPageScrollIfNoModalOpen() {
-      if (!document.querySelector('.modal-backdrop.show, .details-backdrop.show')) {
-        unlockPageScroll();
-      }
-    }
-
-    syncModalOffset();
-    window.addEventListener('resize', syncModalOffset);
-
-    const rows = [...document.querySelectorAll('#rows tr')];
-    const tabs = [...document.querySelectorAll('.tab')];
-    const search = document.getElementById('search');
-    const state = { search: '', status: 'All', page: 1, pageSize: 6 };
-
-    function getFilteredRows() {
-      return rows.filter(row => {
-        const matchesFilter = state.status === 'All' ||
-          (state.status === 'Active' ? row.dataset.status === 'Active' || row.dataset.status === 'Due Today' || row.dataset.status === 'Overdue' : row.dataset.status === state.status);
-        return matchesFilter && row.innerText.toLowerCase().includes(state.search);
-      });
-    }
-
-    function renderRows() {
-      const filtered = getFilteredRows();
-      const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
-      state.page = Math.min(state.page, totalPages);
-      const start = (state.page - 1) * state.pageSize;
-      const visibleRows = new Set(filtered.slice(start, start + state.pageSize));
-      rows.forEach(row => {
-        row.hidden = !visibleRows.has(row);
-      });
-      document.getElementById('empty').hidden = filtered.length !== 0;
-      const shownStart = filtered.length ? start + 1 : 0;
-      const shownEnd = Math.min(start + state.pageSize, filtered.length);
-      document.getElementById('count').textContent = `Showing ${shownStart} to ${shownEnd} of ${filtered.length} sample borrowing records`;
-      document.getElementById('pageIndicator').textContent = `Page ${state.page} of ${totalPages}`;
-      document.getElementById('previousPage').disabled = state.page <= 1;
-      document.getElementById('nextPage').disabled = state.page >= totalPages;
-    }
-
-    tabs.forEach(tab => tab.addEventListener('click', () => {
-      tabs.forEach(item => {
-        const selected = item === tab;
-        item.classList.toggle('active', selected);
-        item.setAttribute('aria-selected', String(selected));
-      });
-      state.status = tab.dataset.filter;
-      state.page = 1;
-      renderRows();
-    }));
-    search.addEventListener('input', () => {
-      state.search = search.value.trim().toLowerCase();
-      state.page = 1;
-      renderRows();
-    });
-    document.getElementById('previousPage').addEventListener('click', () => {
-      if (state.page > 1) {
-        state.page--;
-        renderRows();
-      }
-    });
-    document.getElementById('nextPage').addEventListener('click', () => {
-      const totalPages = Math.ceil(getFilteredRows().length / state.pageSize);
-      if (state.page < totalPages) {
-        state.page++;
-        renderRows();
-      }
-    });
-    renderRows();
-
-    const transactionRecords = {
-      "Maria Santos": {
-        id: "TRX-2026-1104", contact: "0917-555-0181",
-        borrow: "November 4, 2026 • 08:30 AM", expected: "November 7, 2026 • 05:00 PM",
-        purpose: "Barangay Meeting / Community Activity", status: "Pending Release / In Custody",
-        actual: "Pending Staff Check-In", items: [
-          ["White Monobloc Chairs", "Uratex 101 Heavy Duty (Stackable)", "BSI-EQ-2023-001", "Chairs & Tables", 40, "Good Condition (Inspected)"],
-          ["Heavy-Duty Foldable Tables", "6ft White Granite Commercial Grade", "BSI-EQ-2023-014", "Chairs & Tables", 4, "Good Condition (Inspected)"]
-        ]
-      },
-      "Roberto Diaz": {
-        id: "TRX-2026-1102", contact: "0917-555-0142",
-        borrow: "November 2, 2026 • 09:00 AM", expected: "November 4, 2026 • 05:00 PM",
-        purpose: "Community Event / Neighborhood Gathering", status: "Due Today (In Custody)",
-        actual: "Pending Staff Check-In", items: [
-          ["Heavy-Duty Tent", "Canopy 10×10 Weather Resistant", "BSI-EQ-2023-021", "Event Equipment", 2, "Good Condition (Inspected)"]
-        ]
-      },
-      "Ricardo Dalisay": {
-        id: "TRX-2026-1020", contact: "0917-555-0163",
-        borrow: "October 20, 2026 • 10:00 AM", expected: "November 4, 2026 • 05:00 PM",
-        purpose: "Community Program / Public Announcement", status: "Due Today (In Custody)",
-        actual: "Pending Staff Check-In", items: [
-          ["Portable Sound System", "Amplifier with Speaker Set", "BSI-EQ-2023-032", "Audio Equipment", 1, "Good Condition (Inspected)"],
-          ["Wireless Microphones", "UHF Wireless Microphone Set", "BSI-EQ-2023-033", "Audio Equipment", 1, "Good Condition (Inspected)"]
-        ]
-      },
-      "Eduardo Ramos": {
-        id: "TRX-2026-1028", contact: "0917-555-0114",
-        borrow: "October 28, 2026 • 08:00 AM", expected: "November 3, 2026 • 05:00 PM",
-        purpose: "Emergency Preparedness / Community Assistance", status: "Overdue (In Custody)",
-        actual: "Pending Staff Check-In", items: [
-          ["Megaphone", "Portable Public Address Megaphone", "BSI-EQ-2023-041", "Communication", 1, "Good Condition (Inspected)"],
-          ["First Aid Kit Box", "Community First Aid Kit", "BSI-EQ-2023-042", "Medical Supplies", 1, "Good Condition (Inspected)"]
-        ]
-      },
-      "Elena Bautista": {
-        id: "TRX-2026-1025", contact: "0917-555-0175",
-        borrow: "October 25, 2026 • 08:30 AM", expected: "October 28, 2026 • 05:00 PM",
-        purpose: "Barangay Community Activity", status: "Returned / Custody Completed",
-        actual: "October 28, 2026 • 04:30 PM", items: [
-          ["Foldable Chairs", "Steel Frame Folding Chair", "BSI-EQ-2023-052", "Chairs & Tables", 20, "Returned in Good Condition"]
-        ]
-      },
-      "Nenita Gomez": {
-        id: "TRX-2026-1018", contact: "0917-555-0136",
-        borrow: "October 18, 2026 • 09:00 AM", expected: "October 21, 2026 • 05:00 PM",
-        purpose: "Community Maintenance / Cleaning Activity", status: "Returned / Custody Completed",
-        actual: "October 21, 2026 • 03:45 PM", items: [
-          ["Grass Cutter", "Gasoline Grass Cutter", "BSI-EQ-2023-061", "Maintenance Equipment", 1, "Returned in Good Condition"],
-          ["Extension Reel", "Heavy-Duty Extension Cable Reel", "BSI-EQ-2023-062", "Electrical Equipment", 1, "Returned in Good Condition"]
-        ]
-      }
-    };
-
-    const equipmentDetails = document.getElementById("equipmentDetails");
-    let activeDetailsRecord = null;
-
-    function getEquipmentIcon(itemName) {
-      if (/table|desk/i.test(itemName)) return '<path d="M3 9h18M5 9v10m14-10v10M8 5h8l2 4H6l2-4Z"/>';
-      if (/chair/i.test(itemName)) return '<path d="M4 13h16v6H4zM6 13V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M7 19v2m10-2v2"/>';
-      if (/tent|canopy/i.test(itemName)) return '<path d="m2 20 10-16 10 16H2Z M12 4v16"/>';
-      if (/sound|speaker/i.test(itemName)) return '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><path d="M9 7h6"/>';
-      if (/microphone|mic/i.test(itemName)) return '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2m7 9v3m-4 0h8"/>';
-      if (/megaphone/i.test(itemName)) return '<path d="m3 11 18-5v12l-18-5zM7 13l2 8h4l-2-6m7-8v10"/>';
-      if (/first aid|medical/i.test(itemName)) return '<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-3 4v7m-3.5-3.5h7"/>';
-      if (/grass cutter|lawn/i.test(itemName)) return '<path d="m3 20 5-1 5-10 5 2m-10 8 10-1m-8-9 4-5m0 0 2 2m-2-2 5-1"/><circle cx="6" cy="20" r="1"/>';
-      if (/extension reel|cable/i.test(itemName)) return '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5m7-2-4 3m3 8-4-4m-8 4 3-4M5 7l4 3"/>';
-      return '<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>';
-    }
-
-    function renderIssuedEquipment() {
-      if (!activeDetailsRecord) return;
-      const { items } = activeDetailsRecord;
-      document.getElementById("detailEquipmentRows").innerHTML = items.map(item => `
-        <tr>
-          <td>
-            <div class="equipment-item-cell">
-              <span class="equipment-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${getEquipmentIcon(item[0])}</svg></span>
-              <div class="equipment-item-copy">
-                <span class="equipment-name">${item[0]}</span>
-                <span class="equipment-spec">${item[1]}</span>
-              </div>
-            </div>
-          </td>
-          <td>${item[2]}</td>
-          <td>${item[3]}</td>
-          <td><span class="quantity-pill">${item[4]} units</span></td>
-          <td><span class="condition">${item[5]}</span></td>
-        </tr>
-      `).join("");
-    }
-
-    equipmentDetails.addEventListener("toggle", () => {
-      if (equipmentDetails.open) renderIssuedEquipment();
-    });
-
-    function viewDetails(name) {
-      const row = rows.find(item => item.cells[0]?.innerText.includes(name));
-      const record = transactionRecords[name];
-      if (!row || !record) return;
-
-      const statusText = row.dataset.status === "Returned"
-        ? "● Returned (Custody Completed)"
-        : row.dataset.status === "Overdue"
-          ? "● Overdue (In Custody)"
-          : row.dataset.status === "Due Today"
-            ? "● Due Today (In Custody)"
-            : "● Borrowed (In Custody)";
-      const transactionStatusClass = row.dataset.status === "Returned"
-        ? "transaction-status-returned"
-        : row.dataset.status === "Overdue"
-          ? "transaction-status-overdue"
-          : row.dataset.status === "Due Today"
-            ? "transaction-status-due"
-            : "transaction-status-active";
-      const transactionStatusClasses = [
-        "transaction-status-active",
-        "transaction-status-due",
-        "transaction-status-overdue",
-        "transaction-status-returned"
-      ];
-
-      document.getElementById("detailSlipId").textContent = record.id;
-      const detailStatus = document.getElementById("detailStatus");
-      detailStatus.textContent = statusText;
-      const detailDueNote = document.getElementById("detailDueNote");
-      const detailCustodyBadge = document.getElementById("detailCustodyBadge");
-      [detailStatus, detailDueNote, detailCustodyBadge].forEach(element => {
-        element.classList.remove(...transactionStatusClasses);
-        element.classList.add(transactionStatusClass);
-      });
-      document.getElementById("detailBorrowerName").textContent = name;
-      document.getElementById("detailContact").textContent = record.contact;
-      document.getElementById("detailBorrowDate").textContent = record.borrow;
-      document.getElementById("detailReturnDate").textContent = record.expected;
-      document.getElementById("detailActualReturn").textContent = record.actual;
-      document.getElementById("detailPurpose").textContent = record.purpose;
-      detailDueNote.textContent =
-        row.dataset.status === "Overdue" ? "Return date has passed" :
-        row.dataset.status === "Returned" ? "Custody check-in completed" :
-        row.dataset.status === "Due Today" ? "Return due today" : "Due in 2 days";
-      activeDetailsRecord = record;
-      equipmentDetails.open = false;
-      document.getElementById("detailEquipmentTypes").textContent = record.items.length;
-      document.getElementById("detailTotalReleased").textContent =
-        record.items.reduce((sum, item) => sum + item[4], 0);
-
-      detailCustodyBadge.textContent =
-        row.dataset.status === "Returned"
-          ? "● Returned"
-          : row.dataset.status === "Overdue"
-            ? "● Overdue"
-            : row.dataset.status === "Due Today"
-              ? "● Due Today"
-            : "● Active";
-
-      const modal = document.getElementById("detailsModal");
-      lockPageScroll();
-      modal.classList.add("show");
-      modal.setAttribute("aria-hidden", "false");
-    }
-
-    function closeDetailsModal() {
-      const modal = document.getElementById("detailsModal");
-      modal.classList.remove("show");
-      modal.setAttribute("aria-hidden", "true");
-      unlockPageScrollIfNoModalOpen();
-      activeDetailsRecord = null;
-      equipmentDetails.open = false;
-      document.getElementById("detailBorrowerName").textContent = "";
-      document.getElementById("detailContact").textContent = "";
-      document.getElementById("detailEquipmentTypes").textContent = "—";
-      document.getElementById("detailTotalReleased").textContent = "—";
-      document.getElementById("detailEquipmentRows").innerHTML = "";
-    }
-
-    document.getElementById("detailsModal").addEventListener("click", function(event) {
-      if (event.target === this) closeDetailsModal();
-    });
-
-    function printBorrowingDetails() {
-      equipmentDetails.open = true;
-      renderIssuedEquipment();
-      window.print();
-    }
-  
-// NEW BORROWING MODAL
-function openBorrowingModal() {
-    const modal = document.getElementById('borrowingModal');
-    lockPageScroll();
-    modal.classList.add('show');
-    modal.setAttribute('aria-hidden', 'false');
-}
-
-function closeBorrowingModal() {
-    const modal = document.getElementById('borrowingModal');
-    modal.classList.remove('show');
-    modal.setAttribute('aria-hidden', 'true');
-    unlockPageScrollIfNoModalOpen();
-}
-
-document.getElementById('borrowingModal').addEventListener('click', function(event) {
-    if (event.target === this) closeBorrowingModal();
-});
-
-document.addEventListener('keydown', function(event) {
-    if (event.key === 'Escape') {
-        closeBorrowingModal();
-        closeDetailsModal();
-        restrictedOverlay.classList.add('hidden');
-        navLinks.classList.remove('mobile-open');
-        mobileMenuButton.setAttribute('aria-expanded', 'false');
-    }
-});
-
-const adminNav = document.getElementById('adminDropdownWrapper');
-const adminNavButton = document.getElementById('adminDropdownBtn');
-const restrictedOverlay = document.getElementById('restrictedOverlay');
-const isAdmin = (document.body.dataset.role || '').trim().toLowerCase() === 'admin';
-adminNavButton.addEventListener('click', function(event) {
-    event.stopPropagation();
-    if (!isAdmin) {
-        adminNav.classList.remove('open');
-        adminNavButton.setAttribute('aria-expanded', 'false');
-        restrictedOverlay.classList.remove('hidden');
-        return;
-    }
-    const isOpen = adminNav.classList.toggle('open');
-    adminNavButton.setAttribute('aria-expanded', String(isOpen));
-});
-document.addEventListener('click', function(event) {
-    if (!adminNav.contains(event.target)) {
-        adminNav.classList.remove('open');
-        adminNavButton.setAttribute('aria-expanded', 'false');
-    }
-});
-
-const mobileMenuButton = document.getElementById('mobileMenuBtn');
-const navLinks = document.getElementById('navLinks');
-mobileMenuButton.addEventListener('click', function() {
-    const isOpen = navLinks.classList.toggle('mobile-open');
-    mobileMenuButton.setAttribute('aria-expanded', String(isOpen));
-});
-navLinks.addEventListener('click', function(event) {
-    if (event.target.closest('a')) {
-        navLinks.classList.remove('mobile-open');
-        mobileMenuButton.setAttribute('aria-expanded', 'false');
-    }
-});
-document.addEventListener('click', function(event) {
-    if (!event.target.closest('.navbar')) {
-        navLinks.classList.remove('mobile-open');
-        mobileMenuButton.setAttribute('aria-expanded', 'false');
-    }
-});
-
-document.getElementById('closeRestricted').addEventListener('click', function() {
-    restrictedOverlay.classList.add('hidden');
-});
-restrictedOverlay.addEventListener('click', function(event) {
-    if (event.target === restrictedOverlay) restrictedOverlay.classList.add('hidden');
-});
-
-document.getElementById('logoutBtn').addEventListener('click', function() {
-    try {
-        window.sessionStorage.removeItem('borrowhub_session');
-        window.localStorage.removeItem('borrowhub_session');
-    } catch (error) {
-        console.error('Unable to clear the BorrowHub session.', error);
-    }
-    window.location.href = 'login.html';
-});
-
-// Update the borrower information preview when a borrower is selected.
-const borrowerDetails = {
-    'Joan Borres': ['0917-555-0192', 'Purok 2, Bulacao'],
-    'Maria Santos': ['0917-555-0181', 'Purok 2, Bulacao'],
-    'Roberto Diaz': ['0917-555-0142', 'Purok 1, Bulacao'],
-    'Ricardo Dalisay': ['0917-555-0163', 'Purok 1, Bulacao'],
-    'Eduardo Ramos': ['0917-555-0114', 'Purok 3, Bulacao'],
-    'Elena Bautista': ['0917-555-0175', 'Purok 4, Bulacao'],
-    'Nenita Gomez': ['0917-555-0136', 'Purok 5, Bulacao']
-};
-
-document.getElementById('borrower').addEventListener('change', function() {
-    const details = borrowerDetails[this.value];
-    document.getElementById('borrowerName').textContent = this.value;
-    document.getElementById('borrowerContact').textContent = details[0];
-    document.getElementById('borrowerAddress').textContent = details[1];
-});
-
-// Equipment quantity totals and remove controls.
-const equipmentList = document.getElementById('equipmentList');
-
-function updateEquipmentTotal() {
-    const entries = [...equipmentList.querySelectorAll('.equipment-entry')];
-    const total = entries.reduce((sum, entry) => {
-        return sum + Math.max(0, Number(entry.querySelector('.quantity-input').value) || 0);
-    }, 0);
-    document.getElementById('totalItems').textContent = total + ' pcs';
-    document.getElementById('equipmentTypes').textContent = entries.length;
-}
-
-equipmentList.addEventListener('input', updateEquipmentTotal);
-
-equipmentList.addEventListener('click', function(event) {
-    if (event.target.classList.contains('remove-equipment')) {
-        event.target.closest('.equipment-entry').remove();
-        updateEquipmentTotal();
-    }
-});
-
-function addEquipment() {
-    const entry = document.createElement('div');
-    entry.className = 'equipment-entry';
-    entry.innerHTML = `
-        <div class="equipment-description">
-            <strong>Additional Equipment</strong>
-            <span>Available: Check inventory</span>
-        </div>
-        <div class="equipment-quantity">
-            <label>Qty:</label>
-            <input class="quantity-input" type="number" min="1" value="1" required>
-            <span>pcs</span>
-            <button type="button" class="remove-equipment" aria-label="Remove equipment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V3h6v3"/><line x1="10" y1="11" x2="10" y2="16"/><line x1="14" y1="11" x2="14" y2="16"/></svg></button>
-        </div>
-    `;
-    equipmentList.appendChild(entry);
-    updateEquipmentTotal();
-}
-
-// Validate and handle the form submission.
-function updateDateTimeDisplay(input) {
-    const display = input.parentElement.querySelector('.date-time-display');
-    if (!input.value) {
-        display.textContent = '';
-        return;
-    }
-
-    const dateTime = new Date(input.value);
-    const date = new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-    }).format(dateTime);
-    const time = new Intl.DateTimeFormat('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-    }).format(dateTime);
-    display.textContent = `${date} - ${time}`;
-}
-
-document.querySelectorAll('.date-time-control input[type="datetime-local"]').forEach(input => {
-    updateDateTimeDisplay(input);
-    input.addEventListener('input', () => updateDateTimeDisplay(input));
-    input.addEventListener('change', () => updateDateTimeDisplay(input));
-    input.addEventListener('click', event => {
-        if (typeof input.showPicker !== 'function') return;
-        event.preventDefault();
-        input.showPicker();
-    });
-});
-
-document.getElementById('borrowingForm').addEventListener('submit', function(event) {
-    event.preventDefault();
-    if (!this.reportValidity()) return;
-
-    const borrowDate = new Date(document.getElementById('borrowDate').value);
-    const returnDate = new Date(document.getElementById('returnDate').value);
-
-    if (returnDate <= borrowDate) {
-        alert('Expected return date must be later than the borrowing date.');
-        return;
-    }
-
-    alert('Borrowing form completed! Connect this submission to your BorrowHub backend to save the transaction.');
-    closeBorrowingModal();
-});
-
-</script>
+  <script src="js/borrowing.js" defer></script>
 </body>
 </html>
