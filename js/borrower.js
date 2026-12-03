@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Barangay BorrowHub - Borrower Page Logic (Empty Initial Data)
+   Barangay BorrowHub - Borrower Page Logic
    ========================================================================== */
 (function () {
   'use strict';
@@ -128,11 +128,46 @@
      ------------------------------------------------------------------ */
   var adminWrap = $('#adminDropdownWrapper');
   var adminBtn = $('#adminDropdownBtn');
+  var restrictedOverlay = $('#restrictedOverlay');
+  var closeRestrictedBtn = $('#closeRestricted');
+
   if (adminBtn && adminWrap) {
     adminBtn.addEventListener('click', function (e) {
       e.stopPropagation();
+
+      if (currentUserRole !== 'admin') {
+        adminWrap.classList.remove('open');
+        adminBtn.setAttribute('aria-expanded', 'false');
+        if (navLinks) navLinks.classList.remove('open');
+        if (restrictedOverlay) restrictedOverlay.classList.remove('hidden');
+        return;
+      }
+
       var open = adminWrap.classList.toggle('open');
       adminBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    $$('.dropdown-item', adminWrap).forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        if (currentUserRole !== 'admin') {
+          e.preventDefault();
+          adminWrap.classList.remove('open');
+          adminBtn.setAttribute('aria-expanded', 'false');
+          if (restrictedOverlay) restrictedOverlay.classList.remove('hidden');
+        }
+      });
+    });
+  }
+
+  if (closeRestrictedBtn && restrictedOverlay) {
+    closeRestrictedBtn.addEventListener('click', function () {
+      restrictedOverlay.classList.add('hidden');
+    });
+
+    restrictedOverlay.addEventListener('mousedown', function (e) {
+      if (e.target === restrictedOverlay) {
+        restrictedOverlay.classList.add('hidden');
+      }
     });
   }
 
@@ -187,35 +222,6 @@
     }
   });
 
-  /* ------------------------------------------------------------------
-     Navbar & Administration Access Guard
-     ------------------------------------------------------------------ */
-  var adminNavLink = $('#adminNavLink');
-  var restrictedOverlay = $('#restrictedOverlay');
-  var closeRestrictedBtn = $('#closeRestricted');
-
-  if (adminNavLink) {
-    adminNavLink.addEventListener('click', function (e) {
-      if (currentUserRole !== 'admin') {
-        e.preventDefault();
-        if (navLinks) navLinks.classList.remove('open');
-        if (restrictedOverlay) restrictedOverlay.classList.remove('hidden');
-      }
-    });
-  }
-
-  if (closeRestrictedBtn && restrictedOverlay) {
-    closeRestrictedBtn.addEventListener('click', function () {
-      restrictedOverlay.classList.add('hidden');
-    });
-
-    restrictedOverlay.addEventListener('mousedown', function (e) {
-      if (e.target === restrictedOverlay) {
-        restrictedOverlay.classList.add('hidden');
-      }
-    });
-  }
-  
   var searchInput = $('#searchInput');
   if (searchInput) {
     searchInput.addEventListener('input', function () {
@@ -653,6 +659,7 @@
     if (e.key === 'Escape') {
       pendingDeleteBorrower = null;
       $$('.modal-backdrop.open').forEach(function (m) { closeModal(m.id); });
+      if (restrictedOverlay) restrictedOverlay.classList.add('hidden');
     }
   });
 

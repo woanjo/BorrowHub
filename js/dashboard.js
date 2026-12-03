@@ -4,6 +4,7 @@
   let transactionsList = [];
   let overdueList = [];
   let categoryStatsList = [];
+  let currentUserRole = '';
 
   let currentPage = 1;
   const pageSize = 5;
@@ -182,14 +183,21 @@
     });
   }
 
+  // Mobile menu toggle
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+  const navLinks = document.getElementById('navLinks');
+
+  if (mobileMenuBtn && navLinks) {
+    mobileMenuBtn.addEventListener('click', () => {
+      navLinks.classList.toggle('mobile-open');
+    });
+  }
+
   // Administration Access Restriction
   const adminWrapper = document.getElementById('adminDropdownWrapper');
   const adminBtn = document.getElementById('adminDropdownBtn');
   const restrictedOverlay = document.getElementById('restrictedOverlay');
   const closeRestricted = document.getElementById('closeRestricted');
-
-  const accountRole = (document.body.dataset.role || '').trim().toLowerCase();
-  const isAdmin = accountRole === 'admin';
 
   function showRestrictedModal() {
     if (restrictedOverlay) {
@@ -208,15 +216,27 @@
       e.preventDefault();
       e.stopPropagation();
 
-      if (!isAdmin) {
+      if (currentUserRole !== 'admin') {
         adminWrapper.classList.remove('open');
         adminBtn.setAttribute('aria-expanded', 'false');
+        if (navLinks) navLinks.classList.remove('mobile-open');
         showRestrictedModal();
         return;
       }
 
       const isOpen = adminWrapper.classList.toggle('open');
       adminBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    adminWrapper.querySelectorAll('.dropdown-item').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (currentUserRole !== 'admin') {
+          e.preventDefault();
+          adminWrapper.classList.remove('open');
+          adminBtn.setAttribute('aria-expanded', 'false');
+          showRestrictedModal();
+        }
+      });
     });
   }
 
@@ -241,48 +261,52 @@
     }
   });
 
-  // Mobile menu toggle
-  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-  const navLinks = document.getElementById('navLinks');
-
-  if (mobileMenuBtn && navLinks) {
-    mobileMenuBtn.addEventListener('click', () => {
-      navLinks.classList.toggle('mobile-open');
-    });
-  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (adminWrapper) {
+        adminWrapper.classList.remove('open');
+        if (adminBtn) adminBtn.setAttribute('aria-expanded', 'false');
+      }
+      hideRestrictedModal();
+    }
+  });
 
   // LOAD CURRENTLY LOGGED-IN STAFF PROFILE
- async function loadLoggedInStaff() {
-  const nameElement = document.getElementById("loggedInName");
-  const roleElement = document.getElementById("loggedInRole");
+  async function loadLoggedInStaff() {
+    const nameElement = document.getElementById("loggedInName");
+    const roleElement = document.getElementById("loggedInRole");
 
-  try {
-    const response = await fetch("php/current_user.php", {
+    try {
+      const response = await fetch("php/current_user.php", {
         method: "GET",
         credentials: "same-origin",
         headers: {
-            "Accept": "application/json"
+          "Accept": "application/json"
         }
-    });
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (!response.ok || !result.success) {
+      if (!response.ok || !result.success) {
         throw new Error(result.message || "Unable to load staff profile.");
+      }
+
+      const user = result.user;
+      currentUserRole = (user.role || '').trim().toLowerCase();
+      document.body.dataset.role = currentUserRole;
+
+      nameElement.textContent = user.name || "Unknown Staff";
+      roleElement.textContent = user.role || "Staff";
+
+    } catch (error) {
+      console.error("Profile loading error:", error);
+      currentUserRole = '';
+      document.body.dataset.role = '';
+
+      nameElement.textContent = "Not logged in";
+      roleElement.textContent = "Guest";
     }
-
-    const user = result.user;
-
-    nameElement.textContent = user.name || "Unknown Staff";
-    roleElement.textContent = user.role || "Staff";
-
-  } catch (error) {
-    console.error("Profile loading error:", error);
-
-    nameElement.textContent = "Not logged in";
-    roleElement.textContent = "Guest";
   }
-}
 
   // Toast notification helper
   const toastContainer = document.getElementById('toastContainer');
@@ -310,7 +334,9 @@
   // Fetch live dashboard metrics and lists from PHP backend
   async function loadDashboardData() {
     try {
-      const response = await fetch('php/dashboard.php');
+      const response = await fetch('php/dashboard.php', {
+        credentials: 'same-origin'
+      });
       const data = await response.json();
 
       if (!response.ok || !data.success) {
