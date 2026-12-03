@@ -90,7 +90,7 @@
     <section class="panel-card history-panel" aria-label="Borrowing history records">
       <div class="table-responsive history-table-scroll">
         <table class="transactions-table history-table">
-          <thead><tr><th>Borrower</th><th>Equipment</th><th>Borrowed<br>Date</th><th>Expected Return<br>Date</th><th>Actual Return<br>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <thead><tr><th>Borrower</th><th>Equipment</th><th>Reserved / Borrowed<br>Date</th><th>Expected Return<br>Date</th><th>Actual Return<br>Date</th><th>Status</th><th>Action</th></tr></thead>
           <tbody id="historyTableBody"></tbody>
         </table>
       </div>
@@ -111,7 +111,7 @@
       <div class="history-modal-body">
         <section class="history-detail-section"><h3>Borrower Information</h3><div class="history-detail-grid"><div><span>Borrower Name</span><strong id="historyDetailName"></strong></div><div><span>Member ID</span><strong id="historyDetailMemberCode"></strong></div><div><span>Contact Number</span><strong id="historyDetailContact"></strong></div><div><span>Email</span><strong id="historyDetailEmail"></strong></div><div><span>Home Address</span><strong id="historyDetailAddress"></strong></div><div><span>Member Standing</span><strong id="historyDetailMemberStatus"></strong></div></div></section>
         <section class="history-detail-section"><h3>Equipment Borrowed &amp; Quantity</h3><div class="history-item-list" id="historyDetailItems"></div></section>
-        <section class="history-detail-section"><h3>Dates &amp; Timeline</h3><div class="history-detail-grid"><div><span>Borrowing Date</span><strong id="historyDetailBorrowed"></strong></div><div><span>Expected Return</span><strong id="historyDetailExpected"></strong></div><div><span>Actual Return</span><strong id="historyDetailActual"></strong></div></div></section>
+        <section class="history-detail-section"><h3>Dates &amp; Timeline</h3><div class="history-detail-grid"><div><span>Reservation Date</span><strong id="historyDetailReservation"></strong></div><div><span>Borrowing Date</span><strong id="historyDetailBorrowed"></strong></div><div><span>Expected Return</span><strong id="historyDetailExpected"></strong></div><div><span>Actual Return</span><strong id="historyDetailActual"></strong></div></div></section>
         <section class="history-detail-section"><h3>Return Condition</h3><div class="history-detail-grid"><div><span>Overall Condition</span><strong id="historyDetailCondition"></strong></div><div><span>Processed By</span><strong id="historyDetailStaff"></strong></div><div><span>Inspection Remarks</span><strong id="historyDetailNotes"></strong></div></div></section>
       </div>
       <footer class="history-modal-footer"><button type="button" id="historyModalCloseFooter">Close</button></footer>
