@@ -157,7 +157,7 @@ try {
             ]);
             break;
 
-         // 3. DELETE — calls public.remove_equipment()
+         // 4. DELETE — calls public.remove_equipment()
         case 'delete':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 http_response_code(405);
