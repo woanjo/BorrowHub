@@ -855,16 +855,16 @@ window.deleteStaff = function(id) {
             <h2 class="delete-modal-title">Delete Staff Account</h2>
 
             <p class="delete-modal-subtitle">
-                This action cannot be undone.
+                This staff account will be moved to the archived staff list.
             </p>
         </div>
     </div>
 
       <div class="delete-modal-message">
-        Are you sure you want to permanently delete
+        Are you sure you want to archive this staff account?
         <strong>${esc(selectedStaff.name)}</strong>?
         <br><br>
-        All associated account information will be removed.
+        All associated account information will be moved to the archived staff list.
       </div>
 
       <div class="delete-modal-footer">
@@ -891,7 +891,7 @@ window.deleteStaff = function(id) {
   `);
 };
 
-// Permanently delete after confirmation
+// Archived after confirmation
 window.confirmDeleteStaff = async function() {
   if (!staffToDelete) return;
 
@@ -900,7 +900,7 @@ window.confirmDeleteStaff = async function() {
 
   if (deleteButton) {
     deleteButton.disabled = true;
-    deleteButton.textContent = "Deleting...";
+    deleteButton.textContent = "Archiving...";
   }
 
   try {
@@ -914,11 +914,11 @@ window.confirmDeleteStaff = async function() {
 
       await loadStaff();
 
-      showToast("Staff account permanently deleted.");
+      showToast("Staff account archived successfully.");
     }
   } catch (error) {
-    console.error("Delete staff error:", error);
-    alert("Unable to delete staff account: " + error.message);
+    console.error("Archive staff error:", error);
+    alert("Unable to archive staff account: " + error.message);
 
     if (deleteButton) {
       deleteButton.disabled = false;
