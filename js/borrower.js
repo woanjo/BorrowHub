@@ -124,7 +124,7 @@
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
     pencilSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;min-width:16px;max-width:16px;flex-shrink:0;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
-    trashSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;min-width:16px;max-width:16px;flex-shrink:0;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
+    archiveSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;min-width:16px;max-width:16px;flex-shrink:0;"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>',
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
     idcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M13 10h5"/><path d="M13 14h5"/></svg>',
     chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 17v-5"/><path d="M12 17V8"/><path d="M16 17v-3"/></svg>',
@@ -143,7 +143,7 @@
   var borrowers = [];
   var nextSeq = 1;
   var currentUserRole = '';
-  var pendingDeleteBorrower = null;
+  var pendingArchiveBorrower = null;
   var state = { page: 1, search: '', purok: 'All', status: 'All', selected: null };
 
   /* ------------------------------------------------------------------
@@ -558,7 +558,6 @@
         '</div>'
       : '<div class="history-empty">No borrowing history yet.</div>';
 
-
     panel.innerHTML =
       '<div class="dp-head">' +
         '<div class="dp-avatar">' + esc(initials(b.name)) + '</div>' +
@@ -575,16 +574,16 @@
       itemsHtml +
       '<div class="dp-section-head"><span>RECENT BORROWING HISTORY</span><span class="aside muted">' + b.history.length + ' Total</span></div>' +
       '<div class="history-box">' + historyHtml + '</div>' +
-      '<button type="button" class="btn-edit-borrower" id="panelDeleteBtn">' + ICON.trashSm + '<span>Delete Borrower</span></button>';
+      '<button type="button" class="btn-edit-borrower" id="panelArchiveBtn">' + ICON.archiveSm + '<span>Archive Borrower</span></button>';
 
-    var deleteBtn = $('#panelDeleteBtn');
-    if (deleteBtn) {
-      deleteBtn.addEventListener('click', function () { confirmDeleteBorrower(b); });
+    var archiveBtn = $('#panelArchiveBtn');
+    if (archiveBtn) {
+      archiveBtn.addEventListener('click', function () { confirmArchiveBorrower(b); });
     }
   }
 
-  function openDeleteRestrictedModal(b) {
-    var modalId = 'deleteRestrictedModalBackdrop';
+  function openArchiveRestrictedModal(b) {
+    var modalId = 'archiveRestrictedModalBackdrop';
     var backdrop = $('#' + modalId);
 
     if (!backdrop) {
@@ -601,13 +600,13 @@
                 '<div class="page-subtitle">Admin permission required</div>' +
               '</div>' +
             '</div>' +
-            '<button type="button" class="modal-close-btn" id="closeDeleteRestrictedBtn" aria-label="Close">&times;</button>' +
+            '<button type="button" class="modal-close-btn" id="closeArchiveRestrictedBtn" aria-label="Close">&times;</button>' +
           '</div>' +
           '<div class="modal-body">' +
             '<p id="restrictedModalMessage" style="margin:0;color:#3a4740;line-height:1.55;"></p>' +
           '</div>' +
           '<div class="modal-footer">' +
-            '<button type="button" class="btn-modal-submit" id="ackDeleteRestrictedBtn">Understood</button>' +
+            '<button type="button" class="btn-modal-submit" id="ackArchiveRestrictedBtn">Understood</button>' +
           '</div>' +
         '</div>';
       document.body.appendChild(backdrop);
@@ -615,10 +614,10 @@
       backdrop.addEventListener('mousedown', function (e) {
         if (e.target === backdrop) closeModal(modalId);
       });
-      $('#closeDeleteRestrictedBtn', backdrop).addEventListener('click', function () {
+      $('#closeArchiveRestrictedBtn', backdrop).addEventListener('click', function () {
         closeModal(modalId);
       });
-      $('#ackDeleteRestrictedBtn', backdrop).addEventListener('click', function () {
+      $('#ackArchiveRestrictedBtn', backdrop).addEventListener('click', function () {
         closeModal(modalId);
       });
     }
@@ -628,7 +627,7 @@
 
     if (msgEl) {
       msgEl.innerHTML =
-        'Your current role (<strong>Staff</strong>) does not have permission to delete borrower records' +
+        'Your current role (<strong>Staff</strong>) does not have permission to archive borrower records' +
         targetName +
         '. Please contact an <strong>Admin</strong> to perform this action.';
     }
@@ -636,16 +635,16 @@
     openModal(modalId);
   }
 
-  function executeBorrowerDelete(b) {
+  function executeBorrowerArchive(b) {
     if (!b) return;
 
-    var confirmBtn = $('#confirmDeleteBorrowerBtn');
-    var cancelBtn = $('#cancelDeleteBorrowerBtn');
+    var confirmBtn = $('#confirmArchiveBorrowerBtn');
+    var cancelBtn = $('#cancelArchiveBorrowerBtn');
 
     if (confirmBtn) confirmBtn.disabled = true;
     if (cancelBtn) cancelBtn.disabled = true;
 
-    fetch('php/borrowers.php?action=delete', {
+    fetch('php/borrowers.php?action=archive', {
       method: 'POST',
       credentials: 'same-origin',
       headers: {
@@ -658,25 +657,25 @@
       .then(function (response) {
         return response.json().then(function (data) {
           if (!response.ok || !data.success) {
-            throw new Error(data.message || 'Unable to delete borrower.');
+            throw new Error(data.message || 'Unable to archive borrower.');
           }
           return data;
         });
       })
       .then(function (data) {
-        closeModal('deleteConfirmModalBackdrop');
-        pendingDeleteBorrower = null;
+        closeModal('archiveConfirmModalBackdrop');
+        pendingArchiveBorrower = null;
 
         if (state.selected === b.key) {
           state.selected = null;
         }
 
-        toast(data.message || 'Borrower deleted.');
+        toast(data.message || 'Borrower archived.');
         loadBorrowers();
       })
       .catch(function (error) {
-        console.error('Delete borrower error:', error);
-        toast(error.message || 'Unable to delete borrower.', 'error');
+        console.error('Archive borrower error:', error);
+        toast(error.message || 'Unable to archive borrower.', 'error');
       })
       .finally(function () {
         if (confirmBtn) confirmBtn.disabled = false;
@@ -684,79 +683,79 @@
       });
   }
 
-  function openDeleteConfirmModal(b) {
-    var modalId = 'deleteConfirmModalBackdrop';
+  function openArchiveConfirmModal(b) {
+    var modalId = 'archiveConfirmModalBackdrop';
     var backdrop = $('#' + modalId);
-    pendingDeleteBorrower = b;
+    pendingArchiveBorrower = b;
 
     if (!backdrop) {
       backdrop = document.createElement('div');
       backdrop.id = modalId;
       backdrop.className = 'modal-backdrop';
       backdrop.innerHTML =
-        '<div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle" style="max-width:440px;">' +
+        '<div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="archiveConfirmTitle" style="max-width:440px;">' +
           '<div class="modal-header">' +
             '<div class="modal-header-left">' +
-              '<div class="modal-icon-badge" style="background:#fee2e2;color:#c23028;">' + ICON.trashSm + '</div>' +
+              '<div class="modal-icon-badge" style="background:#fef3c7;color:#b45309;">' + ICON.archiveSm + '</div>' +
               '<div>' +
-                '<div class="modal-title" id="deleteConfirmTitle">Delete Borrower</div>' +
-                '<div class="page-subtitle">This action cannot be undone</div>' +
+                '<div class="modal-title" id="archiveConfirmTitle">Archive Borrower</div>' +
+                '<div class="page-subtitle">Record will be hidden from active lists</div>' +
               '</div>' +
             '</div>' +
-            '<button type="button" class="modal-close-btn" id="closeDeleteConfirmBtn" aria-label="Close">&times;</button>' +
+            '<button type="button" class="modal-close-btn" id="closeArchiveConfirmBtn" aria-label="Close">&times;</button>' +
           '</div>' +
           '<div class="modal-body">' +
-            '<p id="deleteConfirmMessage" style="margin:0;color:#3a4740;line-height:1.55;"></p>' +
+            '<p id="archiveConfirmMessage" style="margin:0;color:#3a4740;line-height:1.55;"></p>' +
           '</div>' +
           '<div class="modal-footer">' +
-            '<button type="button" class="btn-modal-cancel" id="cancelDeleteBorrowerBtn">Cancel</button>' +
-            '<button type="button" class="btn-modal-submit" id="confirmDeleteBorrowerBtn" style="background:#c23028;box-shadow:0 1px 3px rgba(194,48,40,0.28);">Delete Borrower</button>' +
+            '<button type="button" class="btn-modal-cancel" id="cancelArchiveBorrowerBtn">Cancel</button>' +
+            '<button type="button" class="btn-modal-submit" id="confirmArchiveBorrowerBtn">Archive Borrower</button>' +
           '</div>' +
         '</div>';
       document.body.appendChild(backdrop);
 
       backdrop.addEventListener('mousedown', function (e) {
         if (e.target === backdrop) {
-          pendingDeleteBorrower = null;
+          pendingArchiveBorrower = null;
           closeModal(modalId);
         }
       });
 
-      $('#closeDeleteConfirmBtn', backdrop).addEventListener('click', function () {
-        pendingDeleteBorrower = null;
+      $('#closeArchiveConfirmBtn', backdrop).addEventListener('click', function () {
+        pendingArchiveBorrower = null;
         closeModal(modalId);
       });
 
-      $('#cancelDeleteBorrowerBtn', backdrop).addEventListener('click', function () {
-        pendingDeleteBorrower = null;
+      $('#cancelArchiveBorrowerBtn', backdrop).addEventListener('click', function () {
+        pendingArchiveBorrower = null;
         closeModal(modalId);
       });
 
-      $('#confirmDeleteBorrowerBtn', backdrop).addEventListener('click', function () {
-        executeBorrowerDelete(pendingDeleteBorrower);
+      $('#confirmArchiveBorrowerBtn', backdrop).addEventListener('click', function () {
+        executeBorrowerArchive(pendingArchiveBorrower);
       });
     }
 
-    var msgEl = $('#deleteConfirmMessage', backdrop);
+    var msgEl = $('#archiveConfirmMessage', backdrop);
 
     if (msgEl) {
       msgEl.innerHTML =
-        'Are you sure you want to delete <strong>' + esc(b.name) + '</strong> (' + esc(b.id) + ')? ' +
-        'This will permanently remove this borrower record.';
+        'Are you sure you want to archive <strong>' + esc(b.name) + '</strong> (' + esc(b.id) + ')? ' +
+        'This borrower will be moved out of the active borrowers list while keeping historical records intact.';
     }
 
     openModal(modalId);
   }
 
-  function confirmDeleteBorrower(b) {
+  function confirmArchiveBorrower(b) {
     if (!b) return;
 
     if (currentUserRole !== 'admin') {
-      openDeleteRestrictedModal(b);
+      openArchiveRestrictedModal(b);
       return;
     }
 
-    openDeleteConfirmModal(b);
+    openArchiveConfirmModal(b);
   }
 
   /* ------------------------------------------------------------------
@@ -793,7 +792,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
-      pendingDeleteBorrower = null;
+      pendingArchiveBorrower = null;
       $$('.modal-backdrop.open').forEach(function (m) {
         closeModal(m.id);
       });
@@ -1187,3 +1186,5 @@
   loadLoggedInStaff();
   loadBorrowers();
 })();
+
+//Once you run the `is_archived` column and `fn_archive_borrower` SQL in Neon, the **Archive Borrower** button in the detail panel will call `php/borrowers.php?action=archive`, log the audit actor via `setAuditActor($pdo)`, mark the borrower archived, and refresh the active list[cite: 4].
