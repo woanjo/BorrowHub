@@ -597,6 +597,179 @@ a {
     cursor: not-allowed;
 }
 
+/* ==========================================
+   ARCHIVE STAFF MODAL - NEW DESIGN
+   ========================================== */
+
+.modal:has(.archive-staff-modal) {
+    width: min(450px, 94vw);
+    padding: 0;
+    border-radius: 22px;
+    overflow: hidden;
+}
+
+#modalContent:has(.archive-staff-modal) {
+    padding: 0;
+    overflow: visible;
+}
+
+.archive-staff-modal {
+    position: relative;
+    width: 100%;
+    margin: 0;
+    padding: 32px 34px 0;
+    background: #ffffff;
+    border-radius: 22px;
+    text-align: left;
+}
+
+/* Heading */
+.archive-staff-modal .delete-modal-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 17px;
+    margin: 0 30px 27px 0;
+}
+
+.archive-staff-modal .delete-modal-icon {
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
+    border-radius: 15px;
+    background: #fff2c9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.archive-staff-modal .delete-modal-heading-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.archive-staff-modal .delete-modal-title {
+    color: #202b24;
+    font-size: 20px;
+    font-weight: 750;
+    line-height: 1.25;
+}
+
+.archive-staff-modal .delete-modal-subtitle {
+    color: #65756b;
+    font-size: 12px;
+    line-height: 1.5;
+    max-width: 390px;
+}
+
+/* Confirmation message */
+.archive-staff-modal .delete-modal-message {
+    padding: 0;
+    margin: 0 0 31px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: #28342d;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.archive-staff-modal .delete-modal-message strong {
+    color: #202b24;
+    font-weight: 750;
+}
+
+/* Footer */
+.archive-staff-modal .delete-modal-footer {
+    margin: 0 -34px;
+    padding: 15px 25px;
+    background: #eaf5ef;
+    border-radius: 0 0 22px 22px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Buttons */
+.archive-staff-modal .delete-cancel-btn,
+.archive-staff-modal .delete-confirm-btn {
+    min-height: 35px;
+    padding: 0 15px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.archive-staff-modal .delete-cancel-btn {
+    border: 1px solid #d5e2da;
+    background: #ffffff;
+    color: #26352c;
+}
+
+.archive-staff-modal .delete-cancel-btn:hover {
+    background: #f7faf8;
+}
+
+.archive-staff-modal .delete-confirm-btn {
+    border: 1px solid #df7900;
+    background: #df7900;
+    color: #ffffff;
+    box-shadow: 0 2px 5px rgba(120, 70, 0, 0.16);
+}
+
+.archive-staff-modal .delete-confirm-btn:hover {
+    background: #c96b00;
+}
+
+.archive-staff-modal .delete-confirm-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .archive-staff-modal {
+        padding: 26px 22px 0;
+    }
+
+    .archive-staff-modal .delete-modal-heading {
+        gap: 12px;
+        margin-right: 20px;
+    }
+
+    .archive-staff-modal .delete-modal-title {
+        font-size: 21px;
+    }
+
+    .archive-staff-modal .delete-modal-subtitle {
+        font-size: 13px;
+    }
+
+    .archive-staff-modal .delete-modal-footer {
+        margin: 0 -22px;
+        padding: 16px 22px;
+        gap: 9px;
+    }
+
+    .archive-staff-modal .delete-cancel-btn,
+    .archive-staff-modal .delete-confirm-btn {
+        min-height: 46px;
+        padding: 0 14px;
+        font-size: 13px;
+    }
+
+    .archive-modal-close {
+        top: 20px;
+        right: 18px;
+    }
+}
+
 .filter-tabs {
     background: #e8f6ed;
     padding: 4px;

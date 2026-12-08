@@ -83,36 +83,30 @@ function getCategory(tableName, oldData, newData) {
 function getActivityLabel(action, tableName, oldData = {}, newData = {}) {
     const normalizedAction = String(action).toUpperCase();
 
-    // Staff archive
-    if (
+    const isArchive =
         normalizedAction === "UPDATE" &&
-        String(tableName).toLowerCase() === "staff" &&
-        oldData.archived_at == null &&
-        newData.archived_at != null
-    ) {
-        return "Deleted";
-    }
+        (
+            (oldData.archived_at == null && newData.archived_at != null) ||
+            (oldData.is_archived == false && newData.is_archived == true)
+        );
 
-    // Staff restore
-    if (
+    const isRestore =
         normalizedAction === "UPDATE" &&
-        String(tableName).toLowerCase() === "staff" &&
-        oldData.archived_at != null &&
-        newData.archived_at == null
-    ) {
-        return "Restored";
-    }
+        (
+            (oldData.archived_at != null && newData.archived_at == null) ||
+            (oldData.is_archived == true && newData.is_archived == false)
+        );
+
+    if (isArchive) return "Archived";
+    if (isRestore) return "Restored";
 
     switch (normalizedAction) {
         case "INSERT":
             return "Added";
-
         case "UPDATE":
             return "Updated";
-
         case "DELETE":
             return "Deleted";
-
         default:
             return action;
     }
@@ -161,14 +155,14 @@ function getDescription(item) {
     const isArchive =
         isStaff &&
         String(item.action).toUpperCase() === "UPDATE" &&
-        oldData.archived_at == null &&
-        newData.archived_at != null;
+        (oldData.archived_at == null && newData.archived_at != null) ||
+        (oldData.is_archived == false && newData.is_archived == true);
 
     const isRestore =
         isStaff &&
         String(item.action).toUpperCase() === "UPDATE" &&
-        oldData.archived_at != null &&
-        newData.archived_at == null;
+        (oldData.archived_at != null && newData.archived_at == null) ||
+        (oldData.is_archived == true && newData.is_archived == false);
 
     const recordName = getRecordName(
         item.action === "DELETE" ? oldData : newData,
@@ -176,7 +170,7 @@ function getDescription(item) {
     );
 
     if (isArchive) {
-        return `Archived ${recordName}.`;
+        return `Archived ${getRecordName(newData, item.table_name)}.`;
     }
 
     if (isRestore) {
