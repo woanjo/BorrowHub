@@ -65,6 +65,7 @@ try {
         $sql = "
             SELECT
                 b.borrowing_id,
+                b.reservationdate,
                 b.borrowdate,
                 b.duedate,
                 b.returndate,
@@ -90,7 +91,9 @@ try {
                 ON e.equipment_id = bi.equipment_id
             WHERE LOWER(b.status::text) NOT IN ('cancelled', 'canceled', 'rejected')
             {$archiveFilter}
-            ORDER BY b.borrowdate DESC, b.borrowing_id DESC, bi.equipment_id
+            ORDER BY COALESCE(b.borrowdate, b.reservationdate) DESC NULLS LAST,
+                b.borrowing_id DESC,
+                bi.equipment_id
         ";
 
         $stmt = $pdo->query($sql);
@@ -119,6 +122,7 @@ try {
                     'purok' => $row['purok'] === null ? '' : 'Purok ' . $row['purok'],
                     'address' => $row['street_address'],
                     'memberStatus' => $row['standing_status'],
+                    'reservationAt' => $row['reservationdate'],
                     'borrowedAt' => $row['borrowdate'],
                     'dueAt' => $row['duedate'],
                     'returnedAt' => $row['returndate'],

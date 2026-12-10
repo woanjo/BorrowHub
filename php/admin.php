@@ -354,7 +354,7 @@ try {
         );
     }
 
-    // DELETE STAFF
+    // DELETE / ARCHIVE STAFF
     if ($action === 'delete') {
 
         $staffId = filter_var(
@@ -366,47 +366,57 @@ try {
             response(false, 'Invalid staff ID.', null, 422);
         }
 
-        // Prevent deleting the currently logged-in account.
+        // Prevent archiving the currently logged-in account
         $currentStaffId = (int)($_SESSION['staff']['staff_id'] ?? 0);
 
         if ($staffId === $currentStaffId) {
+            response(false, 'You cannot archive your own logged-in account.', null, 403);
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            // Record the logged-in staff member in the audit log
+            setAuditActor($pdo);
+
+            // Call the PostgreSQL archive function
+            $stmt = $pdo->prepare(
+                'SELECT public.admin_archive_staff(:staff_id) AS archived'
+            );
+
+            $stmt->execute([
+                ':staff_id' => $staffId
+            ]);
+
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$result || !$result['archived']) {
+                throw new Exception('Unable to archive the staff account.');
+            }
+
+            $pdo->commit();
+
+            response(
+                true,
+                'Staff account archived successfully.',
+                ['staff_id' => $staffId]
+            );
+
+        } catch (Throwable $e) {
+
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log('Archive staff error: ' . $e->getMessage());
+
             response(
                 false,
-                'You cannot delete your own logged-in account.',
+                'Unable to archive staff account: ' . $e->getMessage(),
                 null,
-                403
+                500
             );
         }
-
-        // Start transaction and identify the logged-in staff.
-        $pdo->beginTransaction();
-
-        setAuditActor($pdo);
-
-        // Call PostgreSQL stored function.
-        $stmt = $pdo->prepare(
-            'SELECT public.admin_delete_staff(:staff_id) AS deleted'
-        );
-
-        $stmt->execute([
-            ':staff_id' => $staffId
-        ]);
-
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$result || !$result['deleted']) {
-            throw new Exception('Unable to delete the staff account.');
-        }
-
-        $pdo->commit();
-
-        response(
-            true,
-            'Staff account permanently deleted.',
-            [
-                'staff_id' => $staffId
-            ]
-        );
     }
 
     // INVALID ACTION

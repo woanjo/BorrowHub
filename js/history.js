@@ -68,8 +68,17 @@
   }
 
   function getMonthKey(record) {
-    const match = String(record.returnedAt || record.borrowedAt || '').match(/^(\d{4})-(\d{2})/);
+    const match = String(record.returnedAt || record.borrowedAt || record.reservationAt || '').match(/^(\d{4})-(\d{2})/);
     return match ? match[1] + '-' + match[2] : '';
+  }
+
+  function parseDateTime(value) {
+    if (!value) return null;
+    const dateOnly = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const date = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(String(value).replace(' ', 'T'));
+    return Number.isNaN(date.getTime()) ? null : date;
   }
 
   function formatDate(value) {
@@ -85,17 +94,24 @@
 
   function formatDateTime(value) {
     if (!value) return 'Not recorded';
-    const date = new Date(String(value).replace(' ', 'T'));
-    return Number.isNaN(date.getTime())
-      ? 'Not recorded'
-      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-        ' • ' + date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    const date = parseDateTime(value);
+    if (!date) return 'Not recorded';
+
+    const formattedDate = date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(value))
+      ? formattedDate
+      : formattedDate + ' • ' + date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   }
 
   function isLate(record) {
     if (!record.returnedAt || !record.dueAt) return false;
-    return new Date(String(record.returnedAt).replace(' ', 'T')) >
-      new Date(String(record.dueAt).replace(' ', 'T'));
+    const returnedAt = parseDateTime(record.returnedAt);
+    const dueAt = parseDateTime(record.dueAt);
+    return Boolean(returnedAt && dueAt && returnedAt > dueAt);
   }
 
   function getTransactionStatus(record) {
@@ -107,8 +123,8 @@
     }
     if (normalizedStatus === 'reserved') return 'Reserved';
 
-    const dueAt = record.dueAt ? new Date(String(record.dueAt).replace(' ', 'T')) : null;
-    if (dueAt && !Number.isNaN(dueAt.getTime())) {
+    const dueAt = parseDateTime(record.dueAt);
+    if (dueAt) {
       const now = new Date();
       if (dueAt.getTime() <= now.getTime()) return 'Overdue';
       if (dueAt.toDateString() === now.toDateString()) return 'Due Today';
@@ -132,6 +148,7 @@
       memberStatus: record.memberStatus || '',
       equipment: record.equipment || 'No equipment recorded',
       equipmentRows: Array.isArray(record.equipmentRows) ? record.equipmentRows : [],
+      reservationAt: record.reservationAt,
       borrowedAt: record.borrowedAt,
       dueAt: record.dueAt,
       returnedAt: record.returnedAt,
@@ -177,7 +194,7 @@
         <tr>
           <td><div class="td-borrower-name">${escapeHTML(record.name)}</div><div class="td-borrower-sub">${escapeHTML(record.memberCode || record.purok || '')}</div></td>
           <td class="td-equipment">${escapeHTML(record.equipment)}</td>
-          <td class="td-date">${escapeHTML(formatDate(record.borrowedAt))}</td>
+          <td class="td-date">${escapeHTML(formatDate(record.borrowedAt || record.reservationAt))}</td>
           <td class="td-date">${escapeHTML(formatDate(record.dueAt))}</td>
           <td class="td-due-date ${record.status === 'Overdue' || record.status === 'Returned Late' ? 'bold-red' : ''}">${escapeHTML(formatDate(record.returnedAt))}</td>
           <td><span class="status-badge ${getStatusClass(record.status)}"><span class="status-dot"></span>${escapeHTML(record.status)}</span></td>
@@ -237,16 +254,18 @@
     document.getElementById('historyDetailEmail').textContent = record.email || 'Not recorded';
     document.getElementById('historyDetailAddress').textContent = [record.address, record.purok].filter(Boolean).join(', ') || 'Not recorded';
     document.getElementById('historyDetailMemberStatus').textContent = record.memberStatus || 'Not recorded';
+    document.getElementById('historyDetailReservation').textContent = formatDateTime(record.reservationAt);
     document.getElementById('historyDetailBorrowed').textContent = formatDateTime(record.borrowedAt);
     document.getElementById('historyDetailExpected').textContent = formatDateTime(record.dueAt);
     document.getElementById('historyDetailActual').textContent = formatDateTime(record.returnedAt);
-    document.getElementById('historyDetailCondition').textContent = record.returnedAt
+    const hasReturned = record.status === 'Returned' || record.status === 'Returned Late';
+    document.getElementById('historyDetailCondition').textContent = hasReturned
       ? 'Not stored in the current database schema.'
-      : 'Pending return inspection.';
+      : 'Not applicable until the return is processed.';
     document.getElementById('historyDetailStaff').textContent = 'Not recorded';
-    document.getElementById('historyDetailNotes').textContent = record.returnedAt
+    document.getElementById('historyDetailNotes').textContent = hasReturned
       ? 'Inspection remarks are not stored in the current database schema.'
-      : 'Return inspection has not been completed.';
+      : 'No return inspection has been recorded.';
 
     const items = record.equipmentRows;
     document.getElementById('historyDetailItems').innerHTML = items.map(item => `

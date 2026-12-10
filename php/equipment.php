@@ -10,9 +10,9 @@ require_once __DIR__ . '/db.php';
 
 function setAuditActor(PDO $pdo): void
 {
-    $staffId = $_SESSION['staff']['staff_id'] ?? '';
+    $staffId =$_SESSION['staff']['staff_id'] ?? '';
 
-    $stmt = $pdo->prepare(
+    $stmt =$pdo->prepare(
         "SELECT set_config('app.changed_by', :staff_id, true)"
     );
 
@@ -27,7 +27,7 @@ try {
     switch ($action) {
         // 1. READ — calls public.get_equipment_list()
         case 'get':
-            $stmt = $pdo->query("
+            $stmt =$pdo->query("
                 SELECT
                     equipment_id,
                     category_id,
@@ -38,14 +38,14 @@ try {
                     status
                 FROM public.get_equipment_list()
             ");
-            $equipment = $stmt->fetchAll();
+            $equipment =$stmt->fetchAll();
 
-            $catStmt = $pdo->query("
+            $catStmt =$pdo->query("
                 SELECT category_id, categoryname
                 FROM public.equipment_category
                 ORDER BY categoryname ASC
             ");
-            $categories = $catStmt->fetchAll();
+            $categories =$catStmt->fetchAll();
 
             echo json_encode([
                 'success'    => true,
@@ -62,17 +62,15 @@ try {
                 exit;
             }
 
-            $categoryId    = isset($_POST['category_id']) ? (int) $_POST['category_id'] : null;
-            $equipmentName = trim($_POST['equipmentname'] ?? '');
-            $description   = trim($_POST['description'] ?? '');
-            $quantity      = isset($_POST['quantity']) ? (int) $_POST['quantity'] : null;
+            $categoryId    = isset($_POST['category_id']) ? (int)$_POST['category_id'] : null;
+            $equipmentName = trim($_POST['equipmentname'] ?? '');$description   = trim($_POST['description'] ?? '');$quantity      = isset($_POST['quantity']) ? (int)$_POST['quantity'] : null;
             $status        = trim($_POST['status'] ?? 'Available');
 
             $pdo->beginTransaction();
 
             setAuditActor($pdo);
 
-            $stmt = $pdo->prepare("
+            $stmt =$pdo->prepare("
                 CALL public.add_equipment(
                     :category_id,
                     :equipmentname,
@@ -91,9 +89,8 @@ try {
                 ':status'        => $status
             ]);
 
-            $result = $stmt->fetch();
+            $result =$stmt->fetch();
 
-            // Commit BEFORE sending the response and breaking out of switch
             $pdo->commit();
 
             echo json_encode([
@@ -111,18 +108,18 @@ try {
                 exit;
             }
 
-            $equipmentId   = isset($_POST['equipment_id']) ? (int) $_POST['equipment_id'] : null;
-            $categoryId    = isset($_POST['category_id']) && $_POST['category_id'] !== '' ? (int) $_POST['category_id'] : null;
+            $equipmentId   = isset($_POST['equipment_id']) ? (int)$_POST['equipment_id'] : null;
+            $categoryId    = isset($_POST['category_id']) && $_POST['category_id'] !== '' ? (int)$_POST['category_id'] : null;
             $equipmentName = isset($_POST['equipmentname']) ? trim($_POST['equipmentname']) : null;
             $description   = isset($_POST['description']) ? trim($_POST['description']) : null;
-            $quantity      = isset($_POST['quantity']) && $_POST['quantity'] !== '' ? (int) $_POST['quantity'] : null;
+            $quantity      = isset($_POST['quantity']) && $_POST['quantity'] !== '' ? (int)$_POST['quantity'] : null;
             $status        = isset($_POST['status']) && $_POST['status'] !== '' ? trim($_POST['status']) : null;
 
             $pdo->beginTransaction();
 
             setAuditActor($pdo);
 
-            $stmt = $pdo->prepare("
+            $stmt =$pdo->prepare("
                 CALL public.update_equipment(
                     :equipment_id,
                     :category_id,
@@ -149,16 +146,8 @@ try {
             ]);
             break;
 
-        default:
-            http_response_code(400);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Invalid or missing action parameter.'
-            ]);
-            break;
-
-         // 3. DELETE — calls public.remove_equipment()
-        case 'delete':
+        // 4. ARCHIVE — calls public.archive_equipment()
+        case 'archive':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 http_response_code(405);
                 echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
@@ -170,31 +159,38 @@ try {
                 http_response_code(403);
                 echo json_encode([
                     'success' => false,
-                    'message' => 'Access denied. Only admin can delete equipment.'
+                    'message' => 'Access denied. Only admin can archive equipment.'
                 ]);
                 exit;
             }
 
-            $equipmentId = isset($_POST['equipment_id']) ? (int) $_POST['equipment_id'] : null;
+            $equipmentId = isset($_POST['equipment_id']) ? (int)$_POST['equipment_id'] : null;
 
             $pdo->beginTransaction();
 
             setAuditActor($pdo);
 
-            $stmt = $pdo->prepare("Call public.remove_equipment(:equipment_id)");
-            $stmt->execute(['equipment_id' => $equipmentId]);
+            $stmt =$pdo->prepare("CALL public.archive_equipment(:equipment_id)");
+            $stmt->execute([':equipment_id' =>$equipmentId]);
 
             $pdo->commit();
 
             echo json_encode([
                 'success' => true,
-                'message' => 'Equipment deleted successfully.']);
+                'message' => 'Equipment archived successfully.'
+            ]);
+            break;
+
+        default:
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Invalid or missing action parameter.'
+            ]);
             break;
     }
 } catch (PDOException $e) {
-    // Undo any unfinished transaction if an error happened
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
+    if ($pdo->inTransaction()) {$pdo->rollBack();
     }
 
     http_response_code(400);

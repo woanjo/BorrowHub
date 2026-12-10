@@ -80,17 +80,33 @@ function getCategory(tableName, oldData, newData) {
     }
 }
 
-function getActivityLabel(action) {
-    switch (String(action).toUpperCase()) {
+function getActivityLabel(action, tableName, oldData = {}, newData = {}) {
+    const normalizedAction = String(action).toUpperCase();
+
+    const isArchive =
+        normalizedAction === "UPDATE" &&
+        (
+            (oldData.archived_at == null && newData.archived_at != null) ||
+            (oldData.is_archived == false && newData.is_archived == true)
+        );
+
+    const isRestore =
+        normalizedAction === "UPDATE" &&
+        (
+            (oldData.archived_at != null && newData.archived_at == null) ||
+            (oldData.is_archived == true && newData.is_archived == false)
+        );
+
+    if (isArchive) return "Archived";
+    if (isRestore) return "Restored";
+
+    switch (normalizedAction) {
         case "INSERT":
             return "Added";
-
         case "UPDATE":
             return "Updated";
-
         case "DELETE":
             return "Deleted";
-
         default:
             return action;
     }
@@ -133,12 +149,40 @@ function getDescription(item) {
     const newData = parseJSON(item.new_data);
 
     const tableName = item.table_name.replace(/_/g, " ");
+
+    const isStaff = item.table_name.toLowerCase() === "staff";
+
+    const isArchive =
+        isStaff &&
+        String(item.action).toUpperCase() === "UPDATE" &&
+        (oldData.archived_at == null && newData.archived_at != null) ||
+        (oldData.is_archived == false && newData.is_archived == true);
+
+    const isRestore =
+        isStaff &&
+        String(item.action).toUpperCase() === "UPDATE" &&
+        (oldData.archived_at != null && newData.archived_at == null) ||
+        (oldData.is_archived == true && newData.is_archived == false);
+
     const recordName = getRecordName(
         item.action === "DELETE" ? oldData : newData,
         item.table_name
     );
 
-    const action = getActivityLabel(item.action);
+    if (isArchive) {
+        return `Archived ${getRecordName(newData, item.table_name)}.`;
+    }
+
+    if (isRestore) {
+        return `Restored ${recordName}.`;
+    }
+
+    const action = getActivityLabel(
+        item.action,
+        item.table_name,
+        oldData,
+        newData
+    );
 
     if (item.action === "INSERT") {
         return `Added ${recordName}.`;
@@ -187,19 +231,38 @@ function getAvatar(index) {
     return avatars[index % avatars.length];
 }
 
+function parseActivityTimestamp(dateValue) {
+    if (!dateValue) return new Date(NaN);
+
+    let value = String(dateValue).trim().replace(" ", "T");
+
+    // Keep existing timezone information if present
+    if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(value)) {
+        return new Date(value);
+    }
+
+    // Database timestamps without timezone are stored as UTC
+    // Limit fractional seconds to milliseconds
+    value = value.replace(/(\.\d{3})\d+$/, "$1");
+
+    return new Date(value + "Z");
+}
+
 function formatDate(dateValue) {
-    const date = new Date(dateValue);
+    const date = parseActivityTimestamp(dateValue);
 
     if (Number.isNaN(date.getTime())) {
         return "Invalid date";
     }
 
     return date.toLocaleString("en-PH", {
+        timeZone: "Asia/Manila",
         year: "numeric",
         month: "short",
         day: "numeric",
         hour: "numeric",
         minute: "2-digit",
+        second: "2-digit",
         hour12: true
     });
 }
@@ -232,11 +295,11 @@ function formatActivity(record, index) {
             : "SY",
 
         avatar: getAvatar(index),
-        activity: getActivityLabel(record.action),
+        activity: getActivityLabel(record.action, record.table_name, oldData, newData),
         category: category,
         description: getDescription(record),
         date: formatDate(record.change_at),
-        timestamp: new Date(record.change_at),
+        timestamp: parseActivityTimestamp(record.change_at),
         recordId: record.record_id,
         tableName: record.table_name
     };

@@ -238,8 +238,9 @@ function render() {
           </button>
 
           <button type="button" onclick="deleteStaff('${s.id}')">
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="14" viewBox="0 0 16 18" fill="none">
-              <path d="M3 18C2.45 18 1.97917 17.8042 1.5875 17.4125C1.19583 17.0208 1 16.55 1 16V3H0V1H5V0H11V1H16V3H15V16C15 16.55 14.8042 17.0208 14.4125 17.4125C14.0208 17.8042 13.55 18 13 18H3ZM13 3H3V16H13V3ZM5 14H7V5H5V14ZM9 14H11V5H9V14Z" fill="#ff1616"/>
+            <svg xmlns="http://www.w3.org/2000/svg"
+              width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c80000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"> <rect x="4" y="4" width="16" height="5" rx="1"/> <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/>
+              <path d="M10 13h4"/>
             </svg>
           </button>
         </div>
@@ -825,7 +826,8 @@ async function handleCreateStaffSubmit(e) {
   }
 }
 
-// Modal: Delete Staff
+
+// Modal: Archive Staff
 let staffToDelete = null;
 
 window.deleteStaff = function(id) {
@@ -839,59 +841,67 @@ window.deleteStaff = function(id) {
   staffToDelete = selectedStaff.id;
 
   openModal(`
-    <div class="delete-confirm-modal">
+    <div class="delete-confirm-modal archive-staff-modal">
+
       <div class="delete-modal-heading">
+
         <div class="delete-modal-icon">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                width="15" height="17"
-                viewBox="0 0 16 18"
-                fill="none">
-                <path d="M3 18C2.45 18 1.97917 17.8042 1.5875 17.4125C1.19583 17.0208 1 16.55 1 16V3H0V1H5V0H11V1H16V3H15V16C15 16.55 14.8042 17.0208 14.4125 17.4125C14.0208 17.8042 13.55 18 13 18H3ZM13 3H3V16H13V3Z"
-                      fill="#B42318"/>
-            </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#E17A00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="5" rx="1"/> <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/>
+            <path d="M10 13h4"/>
+          </svg>
         </div>
 
         <div class="delete-modal-heading-text">
-            <h2 class="delete-modal-title">Delete Staff Account</h2>
+          <h2 class="delete-modal-title">
+            Archive Staff
+          </h2>
 
-            <p class="delete-modal-subtitle">
-                This action cannot be undone.
-            </p>
+          <p class="delete-modal-subtitle">
+            Hides this account from active staff management while
+            preserving its records.
+          </p>
         </div>
-    </div>
+
+      </div>
 
       <div class="delete-modal-message">
-        Are you sure you want to permanently delete
+        Are you sure you want to archive
         <strong>${esc(selectedStaff.name)}</strong>?
-        <br><br>
-        All associated account information will be removed.
       </div>
 
       <div class="delete-modal-footer">
+
         <button type="button"
-            class="delete-cancel-btn"
-            data-close>
+          class="delete-cancel-btn"
+          data-close>
           Cancel
         </button>
 
         <button type="button"
-            class="delete-confirm-btn"
-            onclick="confirmDeleteStaff()">
+          class="delete-confirm-btn"
+          onclick="confirmDeleteStaff()">
+
           <svg xmlns="http://www.w3.org/2000/svg"
-            width="14" height="15"
-            viewBox="0 0 16 18"
-            fill="none">
-          <path d="M3 18C2.45 18 1.97917 17.8042 1.5875 17.4125C1.19583 17.0208 1 16.55 1 16V3H0V1H5V0H11V1H16V3H15V16C15 16.55 14.8042 17.0208 14.4125 17.4125C14.0208 17.8042 13.55 18 13 18H3ZM13 3H3V16H13V3Z"
-                fill="white"/>
+            width="19" height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="5" rx="1"/>
+            <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/>
+            <path d="M10 13h4"/>
           </svg>
-          Delete Staff
+          Archive Staff
         </button>
       </div>
     </div>
   `);
 };
 
-// Permanently delete after confirmation
+// Archived after confirmation
 window.confirmDeleteStaff = async function() {
   if (!staffToDelete) return;
 
@@ -900,7 +910,7 @@ window.confirmDeleteStaff = async function() {
 
   if (deleteButton) {
     deleteButton.disabled = true;
-    deleteButton.textContent = "Deleting...";
+    deleteButton.textContent = "Archiving...";
   }
 
   try {
@@ -914,15 +924,15 @@ window.confirmDeleteStaff = async function() {
 
       await loadStaff();
 
-      showToast("Staff account permanently deleted.");
+      showToast("Staff account archived successfully.");
     }
   } catch (error) {
-    console.error("Delete staff error:", error);
-    alert("Unable to delete staff account: " + error.message);
+    console.error("Archive staff error:", error);
+    alert("Unable to archive staff account: " + error.message);
 
     if (deleteButton) {
       deleteButton.disabled = false;
-      deleteButton.textContent = "Delete Staff";
+      deleteButton.textContent = "Archived Staff";
     }
   }
 };

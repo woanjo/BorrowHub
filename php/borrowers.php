@@ -18,7 +18,7 @@ if (!isset($_SESSION['staff'])) {
 require_once __DIR__ . '/db.php';
 
 // ==========================================
-// ACTIVITY LOGGING 
+// ACTIVITY LOGGING
 // ==========================================
 function setAuditActor(PDO $pdo): void
 {
@@ -65,9 +65,11 @@ try {
         }
 
         // Refresh all borrower statuses
-        $pdo->query("SELECT fn_refresh_all_borrower_statuses()");
+        $pdo->query(
+            "SELECT fn_refresh_all_borrower_statuses()"
+        );
 
-        // Retrieve borrower information
+        // Retrieve active (non-archived) borrower information
         $sql = "
             SELECT
                 borrower_id,
@@ -85,13 +87,14 @@ try {
                 completed_borrowings,
                 registered_at
             FROM public.borrower
+            WHERE COALESCE(is_archived, FALSE) = FALSE
             ORDER BY borrower_id DESC
         ";
 
         $stmt = $pdo->query($sql);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Retrieve borrowing history and equipment names
+        // Retrieve borrowing history, equipment names, and item quantities.
         $historySql = "
             SELECT
                 b.borrower_id,
@@ -107,7 +110,17 @@ try {
                         ', ' ORDER BY e.equipmentname
                     ),
                     'No equipment recorded'
-                ) AS equipment_names
+                ) AS equipment_names,
+                COALESCE(
+                    json_agg(
+                        json_build_object(
+                            'name', e.equipmentname,
+                            'units', COALESCE(bi.quantity, 0)
+                        )
+                        ORDER BY e.equipmentname
+                    ) FILTER (WHERE bi.equipment_id IS NOT NULL),
+                    '[]'::json
+                ) AS equipment_items
             FROM public.borrowing b
             LEFT JOIN public.borrowing_item bi
                 ON b.borrowing_id = bi.borrowing_id
@@ -121,7 +134,7 @@ try {
                 b.duedate,
                 b.returndate,
                 b.status
-            ORDER BY b.borrowdate DESC
+            ORDER BY COALESCE(b.borrowdate, b.reservationdate) DESC
         ";
 
         $historyStmt = $pdo->query($historySql);
@@ -144,7 +157,11 @@ try {
                 'dueDate' => $history['duedate'],
                 'returnDate' => $history['returndate'],
                 'status' => $history['status'],
-                'equipmentNames' => $history['equipment_names']
+                'equipmentNames' => $history['equipment_names'],
+                'items' => json_decode(
+                    $history['equipment_items'] ?? '[]',
+                    true
+                ) ?: []
             ];
         }
 
@@ -173,7 +190,8 @@ try {
                 'status' => $row['standing_status'],
                 'completed' => (int) $row['completed_borrowings'],
                 'registered' => $row['registered_at'],
-                'history' => $historyByBorrower[$borrowerId] ?? []
+                'history' => $historyByBorrower[$borrowerId] ?? [],
+                'historyCount' => count($historyByBorrower[$borrowerId] ?? [])
             ];
         }
 
@@ -211,10 +229,12 @@ try {
         $lastName = trim($data['lastname'] ?? '');
         $contact = trim($data['contactnumber'] ?? '');
         $email = trim($data['email'] ?? '');
+
         $purok = filter_var(
             $data['purok'] ?? null,
             FILTER_VALIDATE_INT
         );
+
         $street = trim($data['street_address'] ?? '');
 
         // Validate required fields
@@ -240,38 +260,14 @@ try {
             exit;
         }
 
+        // Register borrower using PostgreSQL stored function
         $pdo->beginTransaction();
         setAuditActor($pdo);
 
-        // Generate a unique Borrower ID
-        $codeStmt = $pdo->query("
-            SELECT 'BRG-BOR-2026-' ||
-                LPAD(
-                    (COALESCE(MAX(borrower_id), 0) + 1)::TEXT,
-                    4,
-                    '0'
-                ) AS borrower_code
-            FROM public.borrower
-        ");
-
-        $borrowerCode = $codeStmt->fetchColumn();
-
-        // Insert the borrower
-        $sql = "
-            INSERT INTO public.borrower (
-                voters_id,
-                borrower_code,
-                firstname,
-                middlename,
-                lastname,
-                contactnumber,
-                email,
-                purok,
-                street_address
-            )
-            VALUES (
+        $stmt = $pdo->prepare("
+            SELECT *
+            FROM public.fn_register_borrower(
                 :voters_id,
-                :borrower_code,
                 :firstname,
                 :middlename,
                 :lastname,
@@ -280,14 +276,10 @@ try {
                 :purok,
                 :street_address
             )
-            RETURNING borrower_id, borrower_code
-        ";
-
-        $stmt = $pdo->prepare($sql);
+        ");
 
         $stmt->execute([
             ':voters_id' => (int) $votersId,
-            ':borrower_code' => $borrowerCode,
             ':firstname' => $firstName,
             ':middlename' => $middleName !== '' ? $middleName : null,
             ':lastname' => $lastName,
@@ -299,14 +291,18 @@ try {
 
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
+        if (!$result) {
+            throw new Exception('Unable to register borrower.');
+        }
+
         $pdo->commit();
 
         echo json_encode([
             'success' => true,
             'message' => 'Borrower registered successfully.',
             'borrower' => [
-                'key' => (string) $result['borrower_id'],
-                'id' => $result['borrower_code']
+                'key' => (string) $result['out_borrower_id'],
+                'id' => $result['out_borrower_code']
             ]
         ]);
 
@@ -383,39 +379,34 @@ try {
 
             exit;
         }
-        
-        // Update borrower with activity tracking
-        $pdo->beginTransaction();
 
-        // Set the logged-in staff as the actor
+        // Update borrower using PostgreSQL stored function
+        $pdo->beginTransaction();
         setAuditActor($pdo);
 
-        $sql = "
-            UPDATE public.borrower
-            SET
-                firstname = :firstname,
-                middlename = :middlename,
-                lastname = :lastname,
-                contactnumber = :contactnumber,
-                purok = :purok
-            WHERE borrower_id = :borrower_id
-            RETURNING borrower_id
-        ";
-
-        $stmt = $pdo->prepare($sql);
+        $stmt = $pdo->prepare("
+            SELECT public.fn_update_borrower(
+                :borrower_id,
+                :firstname,
+                :middlename,
+                :lastname,
+                :contactnumber,
+                :purok
+            ) AS borrower_id
+        ");
 
         $stmt->execute([
+            ':borrower_id' => $borrowerId,
             ':firstname' => $firstName,
             ':middlename' => $middleName !== '' ? $middleName : null,
             ':lastname' => $lastName,
             ':contactnumber' => $contact,
-            ':purok' => $purok,
-            ':borrower_id' => $borrowerId
+            ':purok' => $purok
         ]);
 
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$result) {
+        if (!$result || $result['borrower_id'] === null) {
             $pdo->rollBack();
 
             http_response_code(404);
@@ -439,9 +430,9 @@ try {
     }
 
     // ==========================================
-    // DELETE BORROWER (ADMIN ONLY)
+    // ARCHIVE BORROWER (ADMIN ONLY)
     // ==========================================
-    elseif ($action === 'delete') {
+    elseif ($action === 'archive') {
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             http_response_code(405);
@@ -462,7 +453,7 @@ try {
             http_response_code(403);
             echo json_encode([
                 'success' => false,
-                'message' => 'Access restricted. Only an admin can delete a borrower.'
+                'message' => 'Access restricted. Only an admin can archive a borrower.'
             ]);
             exit;
         }
@@ -497,33 +488,41 @@ try {
                 out_firstname AS firstname,
                 out_middlename AS middlename,
                 out_lastname AS lastname
-            FROM public.fn_delete_borrower(:borrower_id)
+            FROM public.fn_archive_borrower(:borrower_id)
         ");
-        $stmt->execute([':borrower_id' => $borrowerId]);
-        $deleted = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$deleted) {
+        $stmt->execute([
+            ':borrower_id' => $borrowerId
+        ]);
+
+        $archived = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$archived) {
             $pdo->rollBack();
+
             http_response_code(404);
+
             echo json_encode([
                 'success' => false,
-                'message' => 'Borrower record not found.'
+                'message' => 'Borrower record not found or already archived.'
             ]);
+
             exit;
         }
 
         $pdo->commit();
 
-        $deletedName = trim(
-            ($deleted['firstname'] ?? '') . ' ' .
-            ($deleted['middlename'] ?? '') . ' ' .
-            ($deleted['lastname'] ?? '')
+        $archivedName = trim(
+            ($archived['firstname'] ?? '') . ' ' .
+            ($archived['middlename'] ?? '') . ' ' .
+            ($archived['lastname'] ?? '')
         );
 
         echo json_encode([
             'success' => true,
-            'message' => 'Deleted borrower ' . ($deletedName !== '' ? $deletedName : $deleted['borrower_code']) . '.',
-            'borrower_id' => (int) $deleted['borrower_id']
+            'message' => 'Archived borrower ' .
+                ($archivedName !== '' ? $archivedName : $archived['borrower_code']) . '.',
+            'borrower_id' => (int) $archived['borrower_id']
         ]);
 
         exit;
@@ -558,13 +557,15 @@ try {
             'success' => false,
             'message' => 'This Voters ID is already registered.'
         ]);
+
     } elseif ($e->getCode() === '23503') {
         http_response_code(409);
 
         echo json_encode([
             'success' => false,
-            'message' => 'Cannot delete borrower because related borrowing records exist.'
+            'message' => 'Cannot archive borrower because related records restrict this action.'
         ]);
+
     } else {
         http_response_code(500);
 
