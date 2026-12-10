@@ -141,6 +141,28 @@ try {
         $stmt->execute();
 
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $archivedBorrowingIds = [];
+        $borrowingIds = [];
+
+        foreach ($rows as $row) {
+            $borrowingIds[] = (int) $row["out_borrowing_id"];
+        }
+
+        if ($borrowingIds) {
+            $archivedStmt = $pdo->prepare("
+                SELECT borrowing_id
+                FROM public.fn_get_archived_borrowing_ids(
+                    CAST(:borrowing_ids AS integer[])
+                )
+            ");
+            $archivedStmt->execute([
+                ":borrowing_ids" => formatPgIntArray($borrowingIds)
+            ]);
+
+            foreach ($archivedStmt->fetchAll(PDO::FETCH_COLUMN) as $archivedId) {
+                $archivedBorrowingIds[(int) $archivedId] = true;
+            }
+        }
 
         // Load registered borrowers with ongoing count for the New Borrowing modal and purok lookup.
         $borrowerStmt = $pdo->query("
@@ -219,10 +241,13 @@ try {
                 ($row["out_staff_lastname"] ?? "")
             );
             $rowBorrowerId = (int) $row["out_borrower_id"];
+            $rowBorrowingId = (int) $row["out_borrowing_id"];
 
             $borrowings[] = [
-                "borrowingId" => (int) $row["out_borrowing_id"],
-                "status" => (string) $row["out_status"],
+                "borrowingId" => $rowBorrowingId,
+                "status" => isset($archivedBorrowingIds[$rowBorrowingId])
+                    ? "Archived"
+                    : (string) $row["out_status"],
                 "purpose" => (string) ($row["out_purpose"] ?? ""),
                 "notes" => $row["out_notes"] ?? "",
                 "reservationDate" => $row["out_reservationdate"],

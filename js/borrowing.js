@@ -751,6 +751,11 @@
       return;
     }
 
+    if (activeDetailsRecord.ui.category === "Archived") {
+      showToast("This borrowing transaction is already archived.", true);
+      return;
+    }
+
     if (!canArchiveRecord(activeDetailsRecord)) {
       showToast("This transaction cannot be archived yet. Update its status and confirm it has been returned.", true);
       return;
