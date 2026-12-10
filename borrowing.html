@@ -87,6 +87,7 @@
           <button type="button" class="tab due-tab" role="tab" aria-selected="false" data-filter="Due Today">Due Today (0)</button>
           <button type="button" class="tab overdue-tab" role="tab" aria-selected="false" data-filter="Overdue">Overdue (0)</button>
           <button type="button" class="tab" role="tab" aria-selected="false" data-filter="Returned">Returned (0)</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-filter="Archived">Archived (0)</button>
         </div>
       </div>
     </section>
@@ -274,6 +275,10 @@
             <span>Declared Purpose of Borrowing</span>
             <div class="purpose-box" id="detailPurpose">—</div>
           </div>
+          <div class="detail-field" style="grid-column:1/-1">
+            <span>Notes / Custody Remarks</span>
+            <div class="purpose-box" id="detailNotes">No notes recorded.</div>
+          </div>
         </div>
       </section>
 
@@ -298,12 +303,39 @@
           <tbody id="detailEquipmentRows"></tbody>
         </table>
       </details>
+
+      <section class="details-card transaction-editor" id="transactionEditor" hidden>
+        <div class="details-card-heading">
+          <h3>Edit Transaction</h3>
+        </div>
+        <div class="edit-fields">
+          <label for="editDueDate">Expected Return Date &amp; Time</label>
+          <input id="editDueDate" type="datetime-local">
+          <label for="editNotes">Notes / Custody Remarks</label>
+          <textarea id="editNotes" rows="3"></textarea>
+          <div id="editStatusField">
+            <label for="editStatus">Reserved Status</label>
+            <select id="editStatus">
+              <option value="">Keep Reserved</option>
+              <option value="Borrowed">Borrowed (Picked Up)</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <p class="edit-form-error" id="editFormError" role="alert" hidden></p>
+        </div>
+        <div class="edit-actions">
+          <button class="edit-cancel-button" id="cancelEditDetailsBtn" type="button">Cancel</button>
+          <button class="edit-save-button" id="saveEditDetailsBtn" type="button">Save Changes</button>
+        </div>
+      </section>
     </div>
 
     <footer class="details-footer">
       <div class="details-footer-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16h16V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>Official Custodianship Copy • Barangay Bulacao</div>
       <div class="details-footer-actions">
         <button class="print-button" id="printDetailsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Print Borrow Slip</span></button>
+        <button class="details-edit-button" id="editDetailsBtn" type="button">Edit Details</button>
+        <button class="details-archive-button" id="archiveDetailsBtn" type="button">Archive</button>
         <button class="details-done" id="doneDetailsModalBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Close</span></button>
       </div>
     </footer>

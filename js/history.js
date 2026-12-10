@@ -204,7 +204,7 @@
   }
 
   function loadRecords() {
-    return fetch('php/returns.php?action=get', {
+    return fetch('php/returns.php?action=get&include_archived=1', {
       method: 'GET',
       cache: 'no-store',
       credentials: 'same-origin',

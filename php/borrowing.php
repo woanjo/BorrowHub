@@ -384,6 +384,184 @@ try {
         ], 201);
     }
 
+    if ($action === "update" || $action === "update_borrowing") {
+        if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+            sendJson(false, "Invalid request method.", [], 405);
+        }
+
+        $data = json_decode((string) file_get_contents("php://input"), true);
+
+        if (!is_array($data)) {
+            sendJson(false, "Invalid JSON payload.", [], 422);
+        }
+
+        $borrowingId = filter_var($data["borrowing_id"] ?? null, FILTER_VALIDATE_INT);
+        $dueDate = parseDateTimeInput((string) ($data["duedate"] ?? ""));
+        $notes = trim((string) ($data["notes"] ?? ""));
+        $requestedStatus = trim((string) ($data["status"] ?? ""));
+
+        if (!$borrowingId || $borrowingId < 1) {
+            sendJson(false, "Invalid borrowing ID.", [], 422);
+        }
+
+        if (!$dueDate) {
+            sendJson(false, "Please enter a valid expected return date.", [], 422);
+        }
+
+        if ($requestedStatus !== "" && !in_array($requestedStatus, ["Borrowed", "Cancelled"], true)) {
+            sendJson(false, "Status can only be changed to Borrowed or Cancelled.", [], 422);
+        }
+
+        $pdo->beginTransaction();
+        setAuditActor($pdo);
+
+        $stmt = $pdo->prepare("
+            SELECT
+                out_status::text AS status,
+                out_borrowdate AS borrowdate,
+                out_returndate AS returndate
+            FROM public.fn_get_borrowings(
+                :borrowing_id,
+                NULL,
+                NULL,
+                NULL,
+                NULL,
+                NULL,
+                1,
+                0
+            )
+        ");
+        $stmt->execute([":borrowing_id" => $borrowingId]);
+        $currentRecord = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$currentRecord) {
+            $pdo->rollBack();
+            sendJson(false, "Borrowing record not found.", [], 404);
+        }
+
+        $currentStatus = strtolower(trim((string) $currentRecord["status"]));
+
+        if (
+            !in_array($currentStatus, ["reserved", "borrowed"], true)
+            || $currentRecord["returndate"] !== null
+        ) {
+            $pdo->rollBack();
+            sendJson(false, "Only active Reserved or Borrowed transactions can be updated.", [], 409);
+        }
+
+        $borrowDate = parseDateTimeInput((string) $currentRecord["borrowdate"]);
+
+        if (!$borrowDate || $dueDate <= $borrowDate) {
+            $pdo->rollBack();
+            sendJson(false, "Expected return date must be later than the borrowing date.", [], 422);
+        }
+
+        if ($requestedStatus !== "" && $currentStatus !== "reserved") {
+            $pdo->rollBack();
+            sendJson(false, "Only Reserved transactions can be changed to Borrowed or Cancelled.", [], 409);
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT public.fn_update_borrowing(
+                :borrowing_id,
+                CAST(:duedate AS timestamp without time zone),
+                CAST(:notes AS text),
+                CAST(:status AS text)
+            )
+        ");
+        $stmt->execute([
+            ":borrowing_id" => $borrowingId,
+            ":duedate" => $dueDate->format("Y-m-d H:i:s"),
+            ":notes" => $notes === "" ? null : $notes,
+            ":status" => $requestedStatus === "" ? null : $requestedStatus
+        ]);
+
+        if ($stmt->fetchColumn() === false) {
+            $pdo->rollBack();
+            sendJson(false, "Borrowing transaction could not be updated. Refresh and try again.", [], 409);
+        }
+
+        $pdo->commit();
+
+        sendJson(true, "Borrowing transaction updated successfully.", [
+            "borrowing_id" => $borrowingId
+        ]);
+    }
+
+    if ($action === "archive") {
+        if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+            sendJson(false, "Invalid request method.", [], 405);
+        }
+
+        $data = json_decode((string) file_get_contents("php://input"), true);
+
+        if (!is_array($data)) {
+            sendJson(false, "Invalid JSON payload.", [], 422);
+        }
+
+        $borrowingId = filter_var($data["borrowing_id"] ?? null, FILTER_VALIDATE_INT);
+
+        if (!$borrowingId || $borrowingId < 1) {
+            sendJson(false, "Invalid borrowing ID.", [], 422);
+        }
+
+        $pdo->beginTransaction();
+        setAuditActor($pdo);
+
+        $stmt = $pdo->prepare("
+            SELECT
+                out_status::text AS status,
+                out_returndate AS returndate
+            FROM public.fn_get_borrowings(
+                :borrowing_id,
+                NULL,
+                NULL,
+                NULL,
+                NULL,
+                NULL,
+                1,
+                0
+            )
+        ");
+        $stmt->execute([":borrowing_id" => $borrowingId]);
+        $currentRecord = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$currentRecord) {
+            $pdo->rollBack();
+            sendJson(false, "Borrowing record not found.", [], 404);
+        }
+
+        $currentStatus = strtolower(trim((string) $currentRecord["status"]));
+        $isCancelled = in_array($currentStatus, ["cancelled", "canceled"], true);
+        $isReturned = $currentRecord["returndate"] !== null || $currentStatus === "returned";
+
+        if ($currentStatus === "archived") {
+            $pdo->rollBack();
+            sendJson(false, "This borrowing transaction is already archived.", [], 409);
+        }
+
+        if ($currentStatus === "reserved" || (!$isReturned && !$isCancelled)) {
+            $pdo->rollBack();
+            sendJson(false, "This transaction cannot be archived yet. Update its status and confirm it has been returned.", [], 409);
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT public.fn_archive_borrowing(:borrowing_id)
+        ");
+        $stmt->execute([":borrowing_id" => $borrowingId]);
+
+        if ($stmt->fetchColumn() === false) {
+            $pdo->rollBack();
+            sendJson(false, "Borrowing transaction could not be archived. Refresh and try again.", [], 409);
+        }
+
+        $pdo->commit();
+
+        sendJson(true, "Borrowing transaction archived successfully.", [
+            "borrowing_id" => $borrowingId
+        ]);
+    }
+
     sendJson(false, "Invalid or missing action parameter.", [], 400);
 } catch (PDOException $exception) {
     if ($pdo->inTransaction()) {
@@ -395,7 +573,7 @@ try {
     if ($exception->getCode() === "42501") {
         sendJson(
             false,
-            "Database permission error: PostgreSQL RLS on table 'borrowing' blocked fn_create_borrowing() for role 'borrowhub_staff'. Ask the database owner (borrowhub_owner) to mark public.fn_create_borrowing as SECURITY DEFINER or add an INSERT policy on public.borrowing.",
+            "Database permission error: the staff account is not permitted to perform this borrowing operation. Ask the database owner to review the borrowing table permissions.",
             [],
             403
         );

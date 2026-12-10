@@ -64,6 +64,7 @@
     .tab.active { color: white; background: var(--green); font-weight: 600; }
     .tab.due-tab { color: #b97700; }
     .tab.overdue-tab { color: #c51d20; }
+    .tab[data-filter="Archived"] { margin-left: auto; }
     .table-wrap { overflow-x: auto; }
     .borrowing-table td:first-child { font-weight: 650; }
     .sub { display: block; color: #5c6b63; font-size: 11px; font-weight: 400; margin-top: 2px; }
@@ -76,6 +77,7 @@
     .date.red { color: #c91f24; font-weight: 700; }
     .status { display: inline-flex; border-radius: 9999px; padding: 4px 11px; gap: 5px; font-size: 11px; font-weight: 600; white-space: nowrap; }
     .pending, .returned { color: #1b653d; background: #d4eddc; }
+    .archived { color: #52675b; background: #edf2ef; }
     .due-status { color: #a66a00; background: #fff1c6; border-radius: 9px; line-height: 1.15; padding: 5px 9px; }
     .overdue-status { color: #c51d20; background: #ffdedd; align-items: center; }
     .overdue-status svg { width: 12px; height: 12px; flex-shrink: 0; }
@@ -548,7 +550,9 @@ body.modal-open .navbar-accent-strip {
     color: #c51d20;
 }
 .custody-badge.transaction-status-returned,
-.detail-status.transaction-status-returned {
+.detail-status.transaction-status-returned,
+.custody-badge.transaction-status-archived,
+.detail-status.transaction-status-archived {
     background: #edf2ef;
     color: #52675b;
 }
@@ -726,6 +730,10 @@ body.modal-open .navbar-accent-strip {
     background: #edf2ef;
     color: #52675b;
 }
+.detail-field strong.return-due-note.transaction-status-archived {
+    background: #edf2ef;
+    color: #52675b;
+}
 .detail-status {
     display: inline-flex !important;
     width: fit-content;
@@ -836,8 +844,11 @@ body.modal-open .navbar-accent-strip {
 .details-footer-actions {
     display: flex;
     gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
-.print-button, .details-done {
+.print-button, .details-done, .details-edit-button, .details-archive-button,
+.edit-cancel-button, .edit-save-button {
     border: 0;
     border-radius: 6px;
     padding: 8px 11px;
@@ -856,6 +867,61 @@ body.modal-open .navbar-accent-strip {
     background: var(--green);
     color: white;
 }
+.details-edit-button {
+    background: white;
+    border: 1px solid #c9ddd0;
+    color: var(--green);
+}
+.details-archive-button {
+    background: #fff4f2;
+    border: 1px solid #f0c9c4;
+    color: #a3312a;
+}
+.transaction-editor[hidden] { display: none; }
+.edit-fields {
+    display: grid;
+    gap: 7px;
+}
+.edit-fields label {
+    color: #42634e;
+    font-size: 12px;
+    font-weight: 600;
+}
+.edit-fields input,
+.edit-fields textarea,
+.edit-fields select {
+    width: 100%;
+    border: 1px solid #dce8df;
+    border-radius: 6px;
+    padding: 8px;
+    color: var(--text);
+    background: #fbfdfb;
+    font: inherit;
+    font-size: 13px;
+}
+.edit-fields textarea { resize: vertical; }
+.edit-form-error {
+    margin: 0;
+    color: #b42318;
+    font-size: 12px;
+}
+.edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 10px;
+}
+.edit-cancel-button {
+    background: white;
+    border: 1px solid #dce8df;
+    color: #42634e;
+}
+.edit-save-button {
+    background: var(--green);
+    color: white;
+}
+.edit-save-button:disabled,
+.details-archive-button:disabled { opacity: .6; }
 @media (max-width: 600px) {
     .details-backdrop { padding: calc(var(--borrowing-navbar-height, 76px) + 8px) 8px 8px; }
     .details-modal {

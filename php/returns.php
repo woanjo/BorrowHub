@@ -59,6 +59,9 @@ $action = $_GET['action'] ?? '';
 
 try {
     if ($action === 'get' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+        $archiveFilter = isset($_GET['include_archived']) && $_GET['include_archived'] === '1'
+            ? ''
+            : " AND LOWER(b.status::text) <> 'archived'";
         $sql = "
             SELECT
                 b.borrowing_id,
@@ -86,6 +89,7 @@ try {
             LEFT JOIN public.equipment AS e
                 ON e.equipment_id = bi.equipment_id
             WHERE LOWER(b.status::text) NOT IN ('cancelled', 'canceled', 'rejected')
+            {$archiveFilter}
             ORDER BY b.borrowdate DESC, b.borrowing_id DESC, bi.equipment_id
         ";
 
@@ -201,23 +205,28 @@ try {
             respond(false, 'The return date is invalid.', [], 422);
         }
 
+        $pdo->beginTransaction();
+        setAuditActor($pdo);
+
         $stmt = $pdo->prepare("
-            UPDATE public.borrowing
-            SET returndate = :return_date,
-                status = 'Returned'
-            WHERE borrowing_id = :borrowing_id
-              AND returndate IS NULL
-              AND LOWER(status::text) NOT IN ('returned', 'cancelled', 'canceled', 'rejected')
-            RETURNING borrowing_id
+            SELECT public.fn_complete_borrowing_return(
+                :borrowing_id,
+                CAST(:return_date AS timestamp without time zone)
+            )
         ");
         $stmt->execute([
-            ':return_date' => $parsedDate->format('Y-m-d H:i:s'),
-            ':borrowing_id' => $borrowingId
+            ':borrowing_id' => $borrowingId,
+            ':return_date' => $parsedDate->format('Y-m-d H:i:s')
         ]);
 
-        if (!$stmt->fetchColumn()) {
+        $completedBorrowingId = $stmt->fetchColumn();
+
+        if ($completedBorrowingId === false || $completedBorrowingId === null) {
+            $pdo->rollBack();
             respond(false, 'Borrowing record was not found or has already been returned.', [], 409);
         }
+
+        $pdo->commit();
 
         respond(true, 'Return date and status saved.', [
             'inspectionDetailsSaved' => false
@@ -294,9 +303,17 @@ try {
 
     respond(false, 'Invalid action or request method.', [], 400);
 } catch (PDOException $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
     error_log('Return records error: ' . $e->getMessage());
     respond(false, 'Unable to process return records. Check the borrowing database schema and permissions.', [], 500);
 } catch (Exception $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
     error_log('Return records error: ' . $e->getMessage());
     respond(false, 'Unable to process the return request.', [], 500);
 }

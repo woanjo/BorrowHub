@@ -57,6 +57,16 @@
   const doneDetailsModalBtn = document.getElementById("doneDetailsModalBtn");
   const printDetailsBtn = document.getElementById("printDetailsBtn");
   const equipmentDetails = document.getElementById("equipmentDetails");
+  const transactionEditor = document.getElementById("transactionEditor");
+  const editDetailsBtn = document.getElementById("editDetailsBtn");
+  const archiveDetailsBtn = document.getElementById("archiveDetailsBtn");
+  const editDueDateInput = document.getElementById("editDueDate");
+  const editNotesInput = document.getElementById("editNotes");
+  const editStatusInput = document.getElementById("editStatus");
+  const editStatusField = document.getElementById("editStatusField");
+  const editFormError = document.getElementById("editFormError");
+  const saveEditDetailsBtn = document.getElementById("saveEditDetailsBtn");
+  const cancelEditDetailsBtn = document.getElementById("cancelEditDetailsBtn");
 
   const adminNav = document.getElementById("adminDropdownWrapper");
   const adminNavButton = document.getElementById("adminDropdownBtn");
@@ -207,6 +217,19 @@
     const rawStatus = String(record.status || "").trim();
     const normalized = rawStatus.toLowerCase();
 
+    if (normalized === "archived") {
+      return {
+        category: "Archived",
+        label: "Archived",
+        badgeClass: "archived",
+        rowClass: "",
+        detailStatusClass: "transaction-status-archived",
+        detailStatusText: "● Archived",
+        detailBadgeText: "● Archived",
+        dueNote: "Transaction archived"
+      };
+    }
+
     if (record.returnDate || normalized === "returned") {
       return {
         category: "Returned",
@@ -217,6 +240,19 @@
         detailStatusText: "● Returned (Custody Completed)",
         detailBadgeText: "● Returned",
         dueNote: "Custody check-in completed"
+      };
+    }
+
+    if (normalized === "cancelled" || normalized === "canceled") {
+      return {
+        category: "Cancelled",
+        label: "Cancelled",
+        badgeClass: "archived",
+        rowClass: "",
+        detailStatusClass: "transaction-status-archived",
+        detailStatusText: "● Cancelled",
+        detailBadgeText: "● Cancelled",
+        dueNote: "Reservation cancelled"
       };
     }
 
@@ -351,12 +387,17 @@
     let dueTodayTotal = 0;
     let overdueTotal = 0;
     let returnedTotal = 0;
+    let archivedTotal = 0;
 
     borrowingRecords.forEach(function (record) {
       const cat = record.ui.category;
 
       if (cat === "Returned") {
         returnedTotal += 1;
+      } else if (cat === "Archived") {
+        archivedTotal += 1;
+      } else if (cat === "Cancelled") {
+        return;
       } else {
         activeTotal += 1;
 
@@ -385,7 +426,8 @@
       Active: activeTotal,
       "Due Today": dueTodayTotal,
       Overdue: overdueTotal,
-      Returned: returnedTotal
+      Returned: returnedTotal,
+      Archived: archivedTotal
     };
 
     filterTabs.forEach(function (tab) {
@@ -566,7 +608,8 @@
       "transaction-status-active",
       "transaction-status-due",
       "transaction-status-overdue",
-      "transaction-status-returned"
+      "transaction-status-returned",
+      "transaction-status-archived"
     ];
 
     const detailStatus = document.getElementById("detailStatus");
@@ -591,12 +634,17 @@
     document.getElementById("detailPurpose").textContent = record.purpose
       ? record.purpose
       : (record.notes || "No purpose specified.");
+    document.getElementById("detailNotes").textContent = record.notes || "No notes recorded.";
 
     detailStatus.textContent = record.ui.detailStatusText;
     detailDueNote.textContent = record.ui.dueNote;
     detailCustodyBadge.textContent = record.ui.detailBadgeText;
 
     activeDetailsRecord = record;
+    transactionEditor.hidden = true;
+    editFormError.hidden = true;
+    editDetailsBtn.hidden = !canEditRecord(record);
+    archiveDetailsBtn.hidden = record.ui.category === "Archived";
     equipmentDetails.open = false;
     document.getElementById("detailEquipmentTypes").textContent = String(record.items.length);
     document.getElementById("detailTotalReleased").textContent = String(record.totalQuantity);
@@ -613,6 +661,134 @@
     activeDetailsRecord = null;
     equipmentDetails.open = false;
     document.getElementById("detailEquipmentRows").innerHTML = "";
+    transactionEditor.hidden = true;
+  }
+
+  function canEditRecord(record) {
+    const status = String(record.status || "").trim().toLowerCase();
+    return !record.returnDate && (status === "reserved" || status === "borrowed");
+  }
+
+  function canArchiveRecord(record) {
+    const status = String(record.status || "").trim().toLowerCase();
+    return status !== "archived"
+      && status !== "reserved"
+      && (Boolean(record.returnDate) || status === "returned" || status === "cancelled" || status === "canceled");
+  }
+
+  function showEditFormError(message) {
+    editFormError.textContent = message;
+    editFormError.hidden = !message;
+  }
+
+  function openTransactionEditor() {
+    if (!activeDetailsRecord || !canEditRecord(activeDetailsRecord)) {
+      return;
+    }
+
+    const dueDate = parseTimestamp(activeDetailsRecord.dueDate);
+    editDueDateInput.value = dueDate ? formatLocalDateTimeInput(dueDate) : "";
+    editNotesInput.value = activeDetailsRecord.notes || "";
+    editStatusInput.value = "";
+    editStatusField.hidden = String(activeDetailsRecord.status || "").trim().toLowerCase() !== "reserved";
+    showEditFormError("");
+    transactionEditor.hidden = false;
+    editDueDateInput.focus();
+  }
+
+  async function handleUpdateBorrowing() {
+    if (!activeDetailsRecord) {
+      return;
+    }
+
+    const dueDate = editDueDateInput.value;
+    const dueDateValue = new Date(dueDate);
+    const borrowDateValue = parseTimestamp(activeDetailsRecord.borrowDate);
+
+    if (!dueDate || Number.isNaN(dueDateValue.getTime()) || !borrowDateValue || dueDateValue <= borrowDateValue) {
+      showEditFormError("Expected return date must be later than the borrowing date.");
+      return;
+    }
+
+    saveEditDetailsBtn.disabled = true;
+    saveEditDetailsBtn.textContent = "Saving...";
+
+    try {
+      const response = await fetch(`${BORROWING_API}?action=update_borrowing`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          borrowing_id: activeDetailsRecord.borrowingId,
+          duedate: dueDate,
+          notes: editNotesInput.value.trim(),
+          status: editStatusInput.value
+        })
+      });
+      const result = await parseJsonResponse(response, "Borrowing update API");
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to update borrowing transaction.");
+      }
+
+      closeDetailsModal();
+      showToast(result.message || "Borrowing transaction updated successfully.");
+      await loadBorrowingData();
+    } catch (error) {
+      console.error("Update borrowing error:", error);
+      showEditFormError(error.message || "Failed to update borrowing transaction.");
+    } finally {
+      saveEditDetailsBtn.disabled = false;
+      saveEditDetailsBtn.textContent = "Save Changes";
+    }
+  }
+
+  async function archiveBorrowing() {
+    if (!activeDetailsRecord) {
+      return;
+    }
+
+    if (!canArchiveRecord(activeDetailsRecord)) {
+      showToast("This transaction cannot be archived yet. Update its status and confirm it has been returned.", true);
+      return;
+    }
+
+    if (!window.confirm("Archive this borrowing transaction? It will remain available in the Archived tab.")) {
+      return;
+    }
+
+    archiveDetailsBtn.disabled = true;
+
+    try {
+      const response = await fetch(`${BORROWING_API}?action=archive`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          borrowing_id: activeDetailsRecord.borrowingId
+        })
+      });
+      const result = await parseJsonResponse(response, "Borrowing archive API");
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to archive borrowing transaction.");
+      }
+
+      closeDetailsModal();
+      showToast(result.message || "Borrowing transaction archived.");
+      await loadBorrowingData();
+    } catch (error) {
+      console.error("Archive borrowing error:", error);
+      showToast(error.message || "Failed to archive borrowing transaction.", true);
+    } finally {
+      archiveDetailsBtn.disabled = false;
+    }
   }
 
   function showFormError(message) {
@@ -1112,6 +1288,25 @@
         equipmentDetails.open = true;
         renderIssuedEquipment();
         window.print();
+      });
+    }
+
+    if (editDetailsBtn) {
+      editDetailsBtn.addEventListener("click", openTransactionEditor);
+    }
+
+    if (archiveDetailsBtn) {
+      archiveDetailsBtn.addEventListener("click", archiveBorrowing);
+    }
+
+    if (saveEditDetailsBtn) {
+      saveEditDetailsBtn.addEventListener("click", handleUpdateBorrowing);
+    }
+
+    if (cancelEditDetailsBtn) {
+      cancelEditDetailsBtn.addEventListener("click", function () {
+        transactionEditor.hidden = true;
+        showEditFormError("");
       });
     }
 
