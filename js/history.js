@@ -122,6 +122,8 @@
       return isLate(record) ? 'Returned Late' : 'Returned';
     }
     if (normalizedStatus === 'reserved') return 'Reserved';
+    if (normalizedStatus === 'cancelled' || normalizedStatus === 'canceled') return 'Cancelled';
+    if (normalizedStatus === 'rejected') return 'Rejected';
 
     const dueAt = parseDateTime(record.dueAt);
     if (dueAt) {
@@ -152,6 +154,8 @@
       borrowedAt: record.borrowedAt,
       dueAt: record.dueAt,
       returnedAt: record.returnedAt,
+      returnCondition: record.returnCondition || '',
+      returnRemarks: record.returnRemarks || '',
       status: getTransactionStatus(record)
     };
   }
@@ -177,7 +181,7 @@
     if (status === 'Returned Late') return 'history-late';
     if (status === 'Overdue') return 'overdue';
     if (status === 'Due Today') return 'history-due-today';
-    if (status === 'Reserved') return 'history-reserved';
+    if (status === 'Reserved' || status === 'Cancelled') return 'history-reserved';
     return 'green';
   }
 
@@ -190,6 +194,9 @@
     const visible = filtered.slice(start, start + state.pageSize);
 
     tableBody.innerHTML = visible.map(record => {
+      const archiveButton = record.status === 'Returned' || record.status === 'Returned Late' || record.status === 'Cancelled'
+        ? `<button type="button" class="history-archive-btn admin-only-action" data-archive-history-id="${record.borrowingId}" aria-label="Archive history record" title="Archive record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v5H3z"/><path d="M5 9v11h14V9M10 13h4"/></svg></button>`
+        : '';
       return `
         <tr>
           <td><div class="td-borrower-name">${escapeHTML(record.name)}</div><div class="td-borrower-sub">${escapeHTML(record.memberCode || record.purok || '')}</div></td>
@@ -198,7 +205,7 @@
           <td class="td-date">${escapeHTML(formatDate(record.dueAt))}</td>
           <td class="td-due-date ${record.status === 'Overdue' || record.status === 'Returned Late' ? 'bold-red' : ''}">${escapeHTML(formatDate(record.returnedAt))}</td>
           <td><span class="status-badge ${getStatusClass(record.status)}"><span class="status-dot"></span>${escapeHTML(record.status)}</span></td>
-          <td class="history-action-cell"><div class="history-action-group"><button type="button" class="history-view-btn" data-history-id="${record.borrowingId}">View<br>Details</button><button type="button" class="history-delete-btn admin-only-action" data-delete-history-id="${record.borrowingId}" aria-label="Delete history record" title="Delete record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div></td>
+          <td class="history-action-cell"><div class="history-action-group"><button type="button" class="history-view-btn" data-history-id="${record.borrowingId}">View<br>Details</button>${archiveButton}</div></td>
         </tr>`;
     }).join('');
 
@@ -221,7 +228,7 @@
   }
 
   function loadRecords() {
-    return fetch('php/returns.php?action=get&include_archived=1', {
+    return fetch('php/returns.php?action=get&include_cancelled=1', {
       method: 'GET',
       cache: 'no-store',
       credentials: 'same-origin',
@@ -260,11 +267,11 @@
     document.getElementById('historyDetailActual').textContent = formatDateTime(record.returnedAt);
     const hasReturned = record.status === 'Returned' || record.status === 'Returned Late';
     document.getElementById('historyDetailCondition').textContent = hasReturned
-      ? 'Not stored in the current database schema.'
+      ? record.returnCondition || 'Not recorded.'
       : 'Not applicable until the return is processed.';
     document.getElementById('historyDetailStaff').textContent = 'Not recorded';
     document.getElementById('historyDetailNotes').textContent = hasReturned
-      ? 'Inspection remarks are not stored in the current database schema.'
+      ? record.returnRemarks || 'No inspection remarks recorded.'
       : 'No return inspection has been recorded.';
 
     const items = record.equipmentRows;
@@ -285,14 +292,14 @@
   }
 
   tableBody.addEventListener('click', event => {
-    const deleteButton = event.target.closest('[data-delete-history-id]');
-    if (deleteButton) {
-      const record = findRecord(deleteButton.dataset.deleteHistoryId);
+    const archiveButton = event.target.closest('[data-archive-history-id]');
+    if (archiveButton) {
+      const record = findRecord(archiveButton.dataset.archiveHistoryId);
       if (!record) return;
-      window.confirmBorrowingDelete({
+      window.confirmBorrowingArchive({
         borrowingId: record.borrowingId,
         reference: record.borrowingReference + ' — ' + record.name,
-        onDeleted: function () {
+        onArchived: function () {
           loadRecords().catch(function (error) {
             console.error(error);
             document.getElementById('historyEmpty').textContent = error.message;

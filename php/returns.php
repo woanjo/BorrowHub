@@ -48,7 +48,7 @@ function requireAdmin(): void
     if ($role !== 'admin') {
         respond(
             false,
-            'Access restricted. Only an admin can delete a borrowing record.',
+            'Access restricted. Only an admin can archive a history record.',
             [],
             403
         );
@@ -59,9 +59,10 @@ $action = $_GET['action'] ?? '';
 
 try {
     if ($action === 'get' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-        $archiveFilter = isset($_GET['include_archived']) && $_GET['include_archived'] === '1'
-            ? ''
-            : " AND LOWER(b.status::text) <> 'archived'";
+        $includeCancelled = ($_GET['include_cancelled'] ?? '') === '1';
+        $statusCondition = $includeCancelled
+            ? "LOWER(b.status::text) <> 'rejected'"
+            : "LOWER(b.status::text) NOT IN ('cancelled', 'canceled', 'rejected')";
         $sql = "
             SELECT
                 b.borrowing_id,
@@ -69,7 +70,10 @@ try {
                 b.borrowdate,
                 b.duedate,
                 b.returndate,
+                b.return_condition,
+                b.return_remarks,
                 b.status,
+                b.is_active,
                 br.borrower_code,
                 br.firstname,
                 br.middlename,
@@ -89,8 +93,8 @@ try {
                 ON bi.borrowing_id = b.borrowing_id
             LEFT JOIN public.equipment AS e
                 ON e.equipment_id = bi.equipment_id
-            WHERE LOWER(b.status::text) NOT IN ('cancelled', 'canceled', 'rejected')
-            {$archiveFilter}
+            WHERE b.is_active = TRUE
+              AND {$statusCondition}
             ORDER BY COALESCE(b.borrowdate, b.reservationdate) DESC NULLS LAST,
                 b.borrowing_id DESC,
                 bi.equipment_id
@@ -126,6 +130,8 @@ try {
                     'borrowedAt' => $row['borrowdate'],
                     'dueAt' => $row['duedate'],
                     'returnedAt' => $row['returndate'],
+                    'returnCondition' => $row['return_condition'],
+                    'returnRemarks' => $row['return_remarks'],
                     'transactionStatus' => trim((string) $row['status']),
                     'status' => $returned ? 'Returned' : 'Pending',
                     'equipmentRows' => []
@@ -194,9 +200,17 @@ try {
         $data = json_decode(file_get_contents('php://input'), true);
         $borrowingId = filter_var($data['borrowing_id'] ?? null, FILTER_VALIDATE_INT);
         $returnDate = trim($data['return_date'] ?? '');
+        $condition = trim($data['condition'] ?? '');
+        $remarks = trim($data['remarks'] ?? '');
 
-        if (!$borrowingId || $borrowingId < 1 || $returnDate === '') {
-            respond(false, 'A valid borrowing ID and return date are required.', [], 422);
+        if (
+            !$borrowingId ||
+            $borrowingId < 1 ||
+            $returnDate === '' ||
+            !in_array($condition, ['Good Condition', 'Damaged', 'Missing Items'], true) ||
+            mb_strlen($remarks) > 300
+        ) {
+            respond(false, 'A valid borrowing ID, return date, condition, and remarks are required.', [], 422);
         }
 
         $parsedDate = DateTime::createFromFormat('!Y-m-d\TH:i', $returnDate);
@@ -211,33 +225,26 @@ try {
 
         $pdo->beginTransaction();
         setAuditActor($pdo);
-
         $stmt = $pdo->prepare("
-            SELECT public.fn_complete_borrowing_return(
+            CALL public.process_return(
                 :borrowing_id,
-                CAST(:return_date AS timestamp without time zone)
+                CAST(:return_date AS timestamp without time zone),
+                :condition,
+                :remarks
             )
         ");
         $stmt->execute([
             ':borrowing_id' => $borrowingId,
-            ':return_date' => $parsedDate->format('Y-m-d H:i:s')
+            ':return_date' => $parsedDate->format('Y-m-d H:i:s'),
+            ':condition' => $condition,
+            ':remarks' => $remarks === '' ? null : $remarks
         ]);
-
-        $completedBorrowingId = $stmt->fetchColumn();
-
-        if ($completedBorrowingId === false || $completedBorrowingId === null) {
-            $pdo->rollBack();
-            respond(false, 'Borrowing record was not found or has already been returned.', [], 409);
-        }
-
         $pdo->commit();
 
-        respond(true, 'Return date and status saved.', [
-            'inspectionDetailsSaved' => false
-        ]);
+        respond(true, 'Return date, condition, and remarks saved.');
     }
 
-    if ($action === 'delete' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($action === 'archive' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         requireAdmin();
 
         $data = json_decode(file_get_contents('php://input'), true);
@@ -256,51 +263,11 @@ try {
 
         $pdo->beginTransaction();
         setAuditActor($pdo);
-
-        // Read the borrower first so their standing can be refreshed after
-        // the record is removed.
-        $stmt = $pdo->prepare("
-            SELECT borrower_id
-            FROM public.borrowing
-            WHERE borrowing_id = :borrowing_id
-            FOR UPDATE
-        ");
+        $stmt = $pdo->prepare('CALL public.archive_history(:borrowing_id)');
         $stmt->execute([':borrowing_id' => $borrowingId]);
-        $borrowerId = $stmt->fetchColumn();
-
-        if ($borrowerId === false) {
-            $pdo->rollBack();
-            respond(false, 'Borrowing record not found.', [], 404);
-        }
-
-        // Remove dependent equipment rows before the borrowing record.
-        $stmt = $pdo->prepare("
-            DELETE FROM public.borrowing_item
-            WHERE borrowing_id = :borrowing_id
-        ");
-        $stmt->execute([':borrowing_id' => $borrowingId]);
-
-        $stmt = $pdo->prepare("
-            DELETE FROM public.borrowing
-            WHERE borrowing_id = :borrowing_id
-            RETURNING borrowing_id
-        ");
-        $stmt->execute([':borrowing_id' => $borrowingId]);
-
-        if (!$stmt->fetchColumn()) {
-            $pdo->rollBack();
-            respond(false, 'Borrowing record not found.', [], 404);
-        }
-
-        // Recalculate the borrower's standing now that the record is gone.
-        $stmt = $pdo->prepare(
-            'SELECT public.fn_update_borrower_status(:borrower_id)'
-        );
-        $stmt->execute([':borrower_id' => (int)$borrowerId]);
-
         $pdo->commit();
 
-        respond(true, 'Borrowing record deleted successfully.', [
+        respond(true, 'History record archived successfully.', [
             'borrowing_id' => $borrowingId
         ]);
     }
@@ -310,14 +277,15 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     error_log('Return records error: ' . $e->getMessage());
+    if ($e->getCode() === 'P0001') {
+        respond(false, $e->errorInfo[2] ?? 'The transaction does not meet the requirements for this action.', [], 409);
+    }
     respond(false, 'Unable to process return records. Check the borrowing database schema and permissions.', [], 500);
 } catch (Exception $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-
     error_log('Return records error: ' . $e->getMessage());
     respond(false, 'Unable to process the return request.', [], 500);
 }

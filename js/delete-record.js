@@ -1,8 +1,8 @@
 (function () {
   'use strict';
 
-  var overlayId = 'deleteRecordOverlay';
-  var pendingDelete = null;
+  var overlayId = 'archiveHistoryOverlay';
+  var pendingArchive = null;
 
   function escapeHTML(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
@@ -38,15 +38,15 @@
     overlay.id = overlayId;
     overlay.className = 'overlay restricted-overlay hidden';
     overlay.innerHTML =
-      '<section class="restricted-card" role="alertdialog" aria-modal="true" aria-labelledby="deleteRecordTitle">' +
+      '<section class="restricted-card" role="alertdialog" aria-modal="true" aria-labelledby="archiveHistoryTitle">' +
         '<div class="restricted-heading">' +
           '<span class="restricted-icon" aria-hidden="true">!</span>' +
-          '<h2 id="deleteRecordTitle">Delete Record</h2>' +
+          '<h2 id="archiveHistoryTitle">Archive History Record</h2>' +
         '</div>' +
-        '<p id="deleteRecordMessage"></p>' +
+        '<p id="archiveHistoryMessage"></p>' +
         '<div class="restricted-actions">' +
-          '<button type="button" id="deleteRecordCancel">Cancel</button>' +
-          '<button type="button" id="deleteRecordConfirm" style="background:#b3261e;">Delete</button>' +
+          '<button type="button" id="archiveHistoryCancel">Cancel</button>' +
+          '<button type="button" id="archiveHistoryConfirm" style="background:#8a6500;">Archive</button>' +
         '</div>' +
       '</section>';
 
@@ -57,35 +57,35 @@
   function closeOverlay() {
     var overlay = document.getElementById(overlayId);
     if (overlay) overlay.classList.add('hidden');
-    pendingDelete = null;
+    pendingArchive = null;
   }
 
   function openOverlay(options) {
     var overlay = ensureOverlay();
-    var message = overlay.querySelector('#deleteRecordMessage');
-    var confirmButton = overlay.querySelector('#deleteRecordConfirm');
-    var cancelButton = overlay.querySelector('#deleteRecordCancel');
+    var message = overlay.querySelector('#archiveHistoryMessage');
+    var confirmButton = overlay.querySelector('#archiveHistoryConfirm');
+    var cancelButton = overlay.querySelector('#archiveHistoryCancel');
 
-    pendingDelete = options;
+    pendingArchive = options;
     message.innerHTML =
-      'Are you sure you want to delete <strong>' +
+      'Archive <strong>' +
       escapeHTML(options.reference || ('Borrowing #' + options.borrowingId)) +
-      '</strong>? This permanently removes the borrowing record and its equipment items. This action cannot be undone.';
+      '</strong>? It will be hidden from History but kept in the database and can still be recovered by an administrator.';
 
     confirmButton.disabled = false;
-    confirmButton.textContent = 'Delete';
+    confirmButton.textContent = 'Archive';
     cancelButton.disabled = false;
     overlay.classList.remove('hidden');
     confirmButton.focus();
 
     confirmButton.onclick = function () {
-      if (!pendingDelete) return;
-      var record = pendingDelete;
+      if (!pendingArchive) return;
+      var record = pendingArchive;
       confirmButton.disabled = true;
       cancelButton.disabled = true;
-      confirmButton.textContent = 'Deleting...';
+      confirmButton.textContent = 'Archiving...';
 
-      fetch('php/returns.php?action=delete', {
+      fetch('php/returns.php?action=archive', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -97,21 +97,21 @@
         .then(function (response) {
           return response.json().then(function (data) {
             if (!response.ok || !data.success) {
-              throw new Error(data.message || 'Unable to delete the record.');
+              throw new Error(data.message || 'Unable to archive the record.');
             }
             return data;
           });
         })
         .then(function (data) {
           closeOverlay();
-          showToast(data.message || 'Borrowing record deleted.');
-          if (typeof record.onDeleted === 'function') record.onDeleted(data);
+          showToast(data.message || 'History record archived.');
+          if (typeof record.onArchived === 'function') record.onArchived(data);
         })
         .catch(function (error) {
-          showToast(error.message || 'Unable to delete the record.', true);
+          showToast(error.message || 'Unable to archive the record.', true);
           confirmButton.disabled = false;
           cancelButton.disabled = false;
-          confirmButton.textContent = 'Delete';
+          confirmButton.textContent = 'Archive';
         });
     };
 
@@ -127,7 +127,7 @@
     if (overlay && !overlay.classList.contains('hidden')) closeOverlay();
   });
 
-  window.confirmBorrowingDelete = function (options) {
+  window.confirmBorrowingArchive = function (options) {
     if (!options || !options.borrowingId) return;
     openOverlay(options);
   };

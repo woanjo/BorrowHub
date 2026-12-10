@@ -87,8 +87,7 @@
         '<td><span class="status-badge ' + statusClass(record.status) + '">' + escapeHTML(record.status) + '</span></td>' +
         '<td class="action-cell"><div class="return-row-actions"><button type="button" class="action-btn ' + (record.status === 'Overdue' ? 'view' : record.status === 'Returned' ? 'returned-button' : '') + '" data-action="' + actionType + '" data-id="' + record.id + '"' + (actionType === 'process' && quantityUnavailable ? ' disabled title="Borrowed quantities are missing from the database record."' : '') + '>' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>' + actionLabel + '</button>' +
-        '<button type="button" class="delete-record-btn admin-only-action" data-delete-id="' + record.borrowingId + '" aria-label="Delete borrowing record" title="Delete record">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div></td>' +
+        '</div></td>' +
         '</tr>';
     }).join('');
 
@@ -196,6 +195,8 @@
       dueDate: formatDate(record.dueAt),
       dueTime: formatTime(record.dueAt),
       returnedAt: record.returnedAt,
+      returnCondition: record.returnCondition || '',
+      returnRemarks: record.returnRemarks || '',
       status: status,
       equipmentRows: Array.isArray(record.equipmentRows) ? record.equipmentRows : []
     };
@@ -389,11 +390,13 @@
     document.getElementById('detailsTurnoverStatus').textContent = turnoverStatus;
     document.getElementById('detailsTurnoverStatus').classList.toggle('late', turnoverStatus === 'Returned Late');
     renderDetailsEquipment(items);
-    document.getElementById('detailsOverallCondition').textContent = isReturned ? 'Not stored in database' : 'Pending inspection';
+    document.getElementById('detailsOverallCondition').textContent = isReturned
+      ? record.returnCondition || 'Not recorded'
+      : 'Pending inspection';
     document.getElementById('detailsDamagedQuantity').textContent = 'Not stored';
     document.getElementById('detailsMissingQuantity').textContent = 'Not stored';
     document.getElementById('detailsNotes').textContent = isReturned
-      ? 'Inspection remarks are not stored in the current database schema.'
+      ? record.returnRemarks || 'No inspection remarks recorded.'
       : 'Physical inspection has not been completed.';
     document.getElementById('detailsStaffName').textContent = 'Not recorded';
     document.getElementById('detailsStaffRole').textContent = 'Not recorded';
@@ -457,25 +460,6 @@
   }
 
   tbody.addEventListener('click', function (event) {
-    const deleteButton = event.target.closest('button[data-delete-id]');
-    if (deleteButton) {
-      const deleteRecord = records.find(function (item) {
-        return item.borrowingId === Number(deleteButton.dataset.deleteId);
-      });
-      if (!deleteRecord) return;
-      window.confirmBorrowingDelete({
-        borrowingId: deleteRecord.borrowingId,
-        reference: deleteRecord.borrowingReference + ' — ' + deleteRecord.name,
-        onDeleted: function () {
-          loadRecords().catch(function (error) {
-            console.error(error);
-            showToast(error.message);
-          });
-        }
-      });
-      return;
-    }
-
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const record = records.find(function (item) { return item.id === Number(button.dataset.id); });
@@ -570,7 +554,9 @@
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         borrowing_id: activeRecord.borrowingId,
-        return_date: turnoverValue
+        return_date: turnoverValue,
+        condition: selectedProcessCondition,
+        remarks: document.getElementById('returnNotes').value.trim()
       })
     })
       .then(async function (response) {
@@ -589,7 +575,7 @@
           showToast('Return was saved, but the list could not be refreshed: ' + error.message);
           return;
         }
-        showToast('Return date and status saved. Inspection condition, quantities, and notes are not stored by the current database schema.');
+        showToast('Return date, condition, and remarks saved.');
       })
       .catch(function (error) {
         showToast(error.message);

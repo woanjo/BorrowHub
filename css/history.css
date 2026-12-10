@@ -216,25 +216,25 @@ body.modal-open .navbar-accent-strip {
   gap: 6px;
 }
 
-.history-delete-btn {
+.history-archive-btn {
   width: 30px;
   height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #f0cbc8;
+  border: 1px solid #e8d9a8;
   border-radius: 6px;
-  background: #fff5f4;
-  color: #b3261e;
+  background: #fffaf0;
+  color: #8a6500;
   transition: background .15s ease, color .15s ease;
 }
 
-.history-delete-btn:hover {
-  background: #fde2df;
-  color: #8f1d17;
+.history-archive-btn:hover {
+  background: #f5ebca;
+  color: #684c00;
 }
 
-.history-delete-btn svg {
+.history-archive-btn svg {
   width: 14px;
   height: 14px;
 }

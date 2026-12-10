@@ -94,7 +94,6 @@ try {
             JOIN public.borrower br ON br.borrower_id = b.borrower_id
             LEFT JOIN public.borrowing_item bi ON bi.borrowing_id = b.borrowing_id
             LEFT JOIN public.equipment e ON e.equipment_id = bi.equipment_id
-            WHERE LOWER(b.status::text) <> 'archived'
             GROUP BY
                 b.borrowing_id,
                 b.borrowdate,
