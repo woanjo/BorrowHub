@@ -25,7 +25,7 @@ $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
 try {
     switch ($action) {
-        // 1. READ — calls public.get_equipment_list()
+        // 1. READ — calls public.equipment_get_list()
         case 'get':
             $stmt =$pdo->query("
                 SELECT
@@ -36,7 +36,7 @@ try {
                     description,
                     quantity,
                     status
-                FROM public.get_equipment_list()
+                FROM public.equipment_get_list()
             ");
             $equipment =$stmt->fetchAll();
 
@@ -54,7 +54,7 @@ try {
             ]);
             break;
 
-        // 2. CREATE — calls public.add_equipment()
+        // 2. CREATE — calls public.equipment_add()
         case 'add':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 http_response_code(405);
@@ -71,7 +71,7 @@ try {
             setAuditActor($pdo);
 
             $stmt =$pdo->prepare("
-                CALL public.add_equipment(
+                CALL public.equipment_add(
                     :category_id,
                     :equipmentname,
                     :description,
@@ -100,7 +100,7 @@ try {
             ]);
             break;
 
-        // 3. UPDATE — calls public.update_equipment()
+        // 3. UPDATE — calls public.equipment_update()
         case 'update':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 http_response_code(405);
@@ -120,7 +120,7 @@ try {
             setAuditActor($pdo);
 
             $stmt =$pdo->prepare("
-                CALL public.update_equipment(
+                CALL public.equipment_update(
                     :equipment_id,
                     :category_id,
                     :equipmentname,
@@ -146,7 +146,7 @@ try {
             ]);
             break;
 
-        // 4. ARCHIVE — calls public.archive_equipment()
+        // 4. ARCHIVE — calls public.equipment_archive()
         case 'archive':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 http_response_code(405);
@@ -170,7 +170,7 @@ try {
 
             setAuditActor($pdo);
 
-            $stmt =$pdo->prepare("CALL public.archive_equipment(:equipment_id)");
+            $stmt =$pdo->prepare("CALL public.equipment_archive (:equipment_id)");
             $stmt->execute([':equipment_id' =>$equipmentId]);
 
             $pdo->commit();
