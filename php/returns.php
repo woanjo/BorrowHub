@@ -202,13 +202,18 @@ try {
         $returnDate = trim($data['return_date'] ?? '');
         $condition = trim($data['condition'] ?? '');
         $remarks = trim($data['remarks'] ?? '');
+        $remarksTooLong = preg_match('/\A.{301}/us', $remarks);
+
+        if ($remarksTooLong === false) {
+            respond(false, 'Remarks must be valid UTF-8 text.', [], 422);
+        }
 
         if (
             !$borrowingId ||
             $borrowingId < 1 ||
             $returnDate === '' ||
             !in_array($condition, ['Good Condition', 'Damaged', 'Missing Items'], true) ||
-            mb_strlen($remarks) > 300
+            $remarksTooLong === 1
         ) {
             respond(false, 'A valid borrowing ID, return date, condition, and remarks are required.', [], 422);
         }
