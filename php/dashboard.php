@@ -14,7 +14,7 @@ try {
             equipmentname,
             quantity,
             status
-        FROM public.get_equipment_list()
+        FROM public.equipment_get_list()
     ");
     $equipmentRows = $equipStmt->fetchAll();
 
