@@ -81,14 +81,23 @@
     .due-status { color: #a66a00; background: #fff1c6; border-radius: 9px; line-height: 1.15; padding: 5px 9px; }
     .overdue-status { color: #c51d20; background: #ffdedd; align-items: center; }
     .overdue-status svg { width: 12px; height: 12px; flex-shrink: 0; }
-    .actions { display: flex; justify-content: center; }
+    .actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
     .view {
-      display: flex; align-items: center; justify-content: center; gap: 7px;
-      width: 96px; min-height: 36px; background: white; color: var(--green);
-      border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; background: white; color: #52675b;
+      border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
     }
     .view:hover { background: #eef6f1; border-color: #d4eadc; }
     .view svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .archive-record {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; padding: 0; color: #a3312a;
+      background: #fff4f2; border: 1px solid #ffc9c4; border-radius: 8px;
+      cursor: pointer;
+    }
+    .archive-record:hover { background: #ffebe8; border-color: #f0aaa3; }
+    .archive-record:disabled { opacity: .6; cursor: wait; }
+    .archive-record svg { width: 18px; height: 18px; }
     tr.row-overdue .view { border-color: #ffd0cf; color: #c51d20; }
     .empty-state { text-align: center; padding: 28px; color: var(--text-secondary); }
     @media (max-width: 900px) {
@@ -847,7 +856,7 @@ body.modal-open .navbar-accent-strip {
     flex-wrap: wrap;
     justify-content: flex-end;
 }
-.print-button, .details-done, .details-edit-button, .details-archive-button,
+.print-button, .details-done, .details-edit-button,
 .edit-cancel-button, .edit-save-button {
     border: 0;
     border-radius: 6px;
@@ -871,11 +880,6 @@ body.modal-open .navbar-accent-strip {
     background: white;
     border: 1px solid #c9ddd0;
     color: var(--green);
-}
-.details-archive-button {
-    background: #fff4f2;
-    border: 1px solid #f0c9c4;
-    color: #a3312a;
 }
 .transaction-editor[hidden] { display: none; }
 .edit-fields {
@@ -920,8 +924,7 @@ body.modal-open .navbar-accent-strip {
     background: var(--green);
     color: white;
 }
-.edit-save-button:disabled,
-.details-archive-button:disabled { opacity: .6; }
+.edit-save-button:disabled { opacity: .6; }
 @media (max-width: 600px) {
     .details-backdrop { padding: calc(var(--borrowing-navbar-height, 76px) + 8px) 8px 8px; }
     .details-modal {

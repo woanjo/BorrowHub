@@ -59,7 +59,6 @@
   const equipmentDetails = document.getElementById("equipmentDetails");
   const transactionEditor = document.getElementById("transactionEditor");
   const editDetailsBtn = document.getElementById("editDetailsBtn");
-  const archiveDetailsBtn = document.getElementById("archiveDetailsBtn");
   const editDueDateInput = document.getElementById("editDueDate");
   const editNotesInput = document.getElementById("editNotes");
   const editStatusInput = document.getElementById("editStatus");
@@ -356,7 +355,8 @@
     return borrowingRecords.filter(function (record) {
       const cat = record.ui.category;
       const matchesFilter = state.status === "All"
-        || (state.status === "Active"
+        ? cat !== "Archived"
+        : (state.status === "Active"
           ? (cat === "Active" || cat === "Due Today" || cat === "Overdue")
           : cat === state.status);
 
@@ -422,7 +422,9 @@
     }
 
     const tabCountMap = {
-      All: borrowingRecords.length,
+      All: borrowingRecords.filter(function (record) {
+        return record.ui.category !== "Archived";
+      }).length,
       Active: activeTotal,
       "Due Today": dueTodayTotal,
       Overdue: overdueTotal,
@@ -484,10 +486,14 @@
           <td>${buildStatusBadgeHtml(record.ui)}</td>
           <td>
             <div class="actions">
-              <button class="view" type="button" data-view-id="${record.borrowingId}">
+              <button class="view" type="button" data-view-id="${record.borrowingId}" aria-label="View details" title="View details">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span>View<br>Details</span>
               </button>
+              ${canArchiveRecord(record) ? `
+                <button class="archive-record" type="button" data-archive-id="${record.borrowingId}" aria-label="Archive transaction" title="Archive transaction">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v4H3z"/><path d="M5 9v10h14V9M10 13h4"/></svg>
+                </button>
+              ` : ""}
             </div>
           </td>
         </tr>
@@ -644,7 +650,6 @@
     transactionEditor.hidden = true;
     editFormError.hidden = true;
     editDetailsBtn.hidden = !canEditRecord(record);
-    archiveDetailsBtn.hidden = record.ui.category === "Archived";
     equipmentDetails.open = false;
     document.getElementById("detailEquipmentTypes").textContent = String(record.items.length);
     document.getElementById("detailTotalReleased").textContent = String(record.totalQuantity);
@@ -746,17 +751,21 @@
     }
   }
 
-  async function archiveBorrowing() {
-    if (!activeDetailsRecord) {
+  async function archiveBorrowing(borrowingId, archiveButton) {
+    const record = borrowingRecords.find(function (item) {
+      return item.borrowingId === Number(borrowingId);
+    });
+
+    if (!record) {
       return;
     }
 
-    if (activeDetailsRecord.ui.category === "Archived") {
+    if (record.ui.category === "Archived") {
       showToast("This borrowing transaction is already archived.", true);
       return;
     }
 
-    if (!canArchiveRecord(activeDetailsRecord)) {
+    if (!canArchiveRecord(record)) {
       showToast("This transaction cannot be archived yet. Update its status and confirm it has been returned.", true);
       return;
     }
@@ -765,7 +774,7 @@
       return;
     }
 
-    archiveDetailsBtn.disabled = true;
+    archiveButton.disabled = true;
 
     try {
       const response = await fetch(`${BORROWING_API}?action=archive`, {
@@ -776,7 +785,7 @@
           Accept: "application/json"
         },
         body: JSON.stringify({
-          borrowing_id: activeDetailsRecord.borrowingId
+          borrowing_id: record.borrowingId
         })
       });
       const result = await parseJsonResponse(response, "Borrowing archive API");
@@ -785,14 +794,13 @@
         throw new Error(result.message || "Failed to archive borrowing transaction.");
       }
 
-      closeDetailsModal();
       showToast(result.message || "Borrowing transaction archived.");
       await loadBorrowingData();
     } catch (error) {
       console.error("Archive borrowing error:", error);
       showToast(error.message || "Failed to archive borrowing transaction.", true);
     } finally {
-      archiveDetailsBtn.disabled = false;
+      archiveButton.disabled = false;
     }
   }
 
@@ -1245,10 +1253,16 @@
     }
 
     rowsContainer.addEventListener("click", function (event) {
-      const viewButton = event.target.closest("[data-view-id]");
+      const target = event.target.closest("[data-view-id], [data-archive-id]");
 
-      if (viewButton) {
-        openDetailsModal(viewButton.dataset.viewId);
+      if (!target) {
+        return;
+      }
+
+      if (target.hasAttribute("data-view-id")) {
+        openDetailsModal(target.dataset.viewId);
+      } else {
+        archiveBorrowing(target.dataset.archiveId, target);
       }
     });
 
@@ -1298,10 +1312,6 @@
 
     if (editDetailsBtn) {
       editDetailsBtn.addEventListener("click", openTransactionEditor);
-    }
-
-    if (archiveDetailsBtn) {
-      archiveDetailsBtn.addEventListener("click", archiveBorrowing);
     }
 
     if (saveEditDetailsBtn) {
